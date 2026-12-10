@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -22,10 +23,53 @@ except ImportError:
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
+_SENSITIVE_ASSIGNMENT = re.compile(
+    r"""(api[_-]?key|secret|token|passw(?:or)?d|senha|pwd)"""
+    r"""([\w-]*["']?\s*[:=]=*\s*)(["'])([^"'\n]+)\3""",
+    re.IGNORECASE,
+)
+_KNOWN_TOKEN = re.compile(
+    r"\b(?:sk|pk|rk)-[A-Za-z0-9_-]{8,}"
+    r"|\bAKIA[0-9A-Z]{16}\b"
+    r"|\bgh[pousr]_[A-Za-z0-9]{20,}"
+    r"|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*"
+)
+
+
+def _mask_value(value: str) -> str:
+    """Mantém até 4 caracteres iniciais (só em valores longos) e esconde o resto."""
+    if value.endswith("****"):
+        return value
+    keep = 4 if len(value) >= 12 else 0
+    return value[:keep] + "****"
+
+
+def mask_secrets(text: str) -> str:
+    """Esconde valores de segredos em um trecho de código antes de exportar o relatório."""
+    text = _SENSITIVE_ASSIGNMENT.sub(
+        lambda m: f"{m.group(1)}{m.group(2)}{m.group(3)}{_mask_value(m.group(4))}{m.group(3)}",
+        text,
+    )
+    return _KNOWN_TOKEN.sub(lambda m: _mask_value(m.group(0)), text)
+
+
+def _masked_dict(result: ScanResult) -> dict[str, Any]:
+    """result.to_dict() com segredos mascarados em trechos, contexto, ignorados e erros."""
+    data = result.to_dict()
+    for f in data["findings"]:
+        f["snippet"] = mask_secrets(f["snippet"])
+        f["context_before"] = [mask_secrets(x) for x in f["context_before"]]
+        f["context_after"] = [mask_secrets(x) for x in f["context_after"]]
+    for ig in data["ignored_findings"]:
+        ig["snippet"] = mask_secrets(ig["snippet"])
+    for err in data["errors"]:
+        if isinstance(err, dict) and isinstance(err.get("message"), str):
+            err["message"] = mask_secrets(err["message"])
+    return data
 
 def export_json(result: ScanResult, indent: int = 2) -> str:
     """Exporta resultado completo estruturado em JSON (RF-28)."""
-    payload = result.to_dict()
+    payload = _masked_dict(result)
     payload["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload["tool"] = {"name": "CodeGuard", "version": __version__}
     return json.dumps(payload, ensure_ascii=False, indent=indent)
@@ -33,7 +77,7 @@ def export_json(result: ScanResult, indent: int = 2) -> str:
 
 def export_html(result: ScanResult) -> str:
     """Exporta relatório HTML autocontido e legível para leitura humana (RF-29)."""
-    data = result.to_dict()
+    data = _masked_dict(result)
     generated_at = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
 
     if HAS_JINJA2 and jinja2 is not None:
@@ -205,7 +249,7 @@ def export_markdown(result: ScanResult) -> str:
                     f"- **Local:** {_md_code(f'{f.file_path}:{f.line}')}",
                     f"- **Categoria:** {f.category} ({f.cwe})",
                     f"- **Problema:** {f.description}",
-                    f"- **Trecho:** {_md_code(f.snippet)}",
+                    f"- **Trecho:** {_md_code(mask_secrets(f.snippet))}",
                     f"- **Recomendação:** {f.recommendation}",
                     "",
                 ]
