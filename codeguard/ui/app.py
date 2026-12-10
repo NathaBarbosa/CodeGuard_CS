@@ -194,12 +194,21 @@ def _render_highlighted_code(finding: Finding) -> str:
     return "\n".join(block_lines)
 
 
-def _render_findings_section(result: ScanResult, ai_enabled: bool, ai_external: bool, ai_key: str, upload_info: dict | None = None,) -> None:
+def _risk_score_help() -> str:
+    """Explica a conta do score, usando os pesos definidos em Severity.weight."""
+    weights = ", ".join(f"{sev.label_pt} = {sev.weight}" for sev in Severity)
+    return (
+        f"Soma dos pesos dos achados exibidos ({weights}), limitada a 100. "
+        'Muda com o filtro "Mostrar a partir da severidade" da barra lateral, '
+        "porque os achados escondidos não entram na conta."
+    )
+
+def _render_findings_section(result: ScanResult, ai_enabled: bool, ai_external: bool, ai_key: str, upload_info: dict | None = None,) -> None:    
     s = result.to_dict()["summary"]
 
     # Painel de Resumo
     col1, col2, col3, col4, col5 = st.columns(5)
-    col1.metric("Score de Risco", f"{s['risk_score']}/100")
+    col1.metric("Score de Risco", f"{s['risk_score']}/100", help=_risk_score_help())
     risk_color, risk_icon = next(
         (v for k, v in RISK_BADGE.items() if s["risk_level"].startswith(k)),
         ("gray", None),
@@ -209,6 +218,13 @@ def _render_findings_section(result: ScanResult, ai_enabled: bool, ai_external: 
     col3.metric("Crítica / Alta", f"{s['by_severity']['critical']} / {s['by_severity']['high']}")
     col4.metric("Média / Baixa", f"{s['by_severity']['medium']} / {s['by_severity']['low']}")
     col5.metric("Suprimidos (ignore)", s["total_ignored"])
+
+    min_severity = st.session_state.get("min_severity", "low")
+    if min_severity != "low":
+        st.caption(
+            "O Score de Risco e os totais consideram só os achados de severidade "
+            f"{Severity.from_str(min_severity).label_pt} ou superior (filtro da barra lateral)."
+        )
 
     # Exportação de Relatórios
     exp_c1, exp_c2, exp_c3, exp_c4 = st.columns(4)
@@ -591,9 +607,14 @@ def main() -> None:
     with st.sidebar:
         st.header("Configurações da Análise")
         min_sev_str = st.selectbox(
-            "Severidade mínima",
+            "Mostrar a partir da severidade",
             options=["low", "medium", "high", "critical"],
             index=0,
+            key="min_severity",
+            help=(
+                "Esconde os achados abaixo da severidade escolhida. "
+                "O Score de Risco é calculado só com os achados que aparecem."
+            ),
             format_func=lambda s: Severity.from_str(s).label_pt,
         )
 
