@@ -219,6 +219,43 @@ class TestUiFlow(unittest.TestCase):
         next(c for c in self.at.checkbox if c.label.startswith("Usar API externa")).check().run()
         self.assertTrue(any("AVISO DE PRIVACIDADE" in w.value for w in self.at.warning))
 
+    def _results_visible(self) -> bool:
+        return any(m.label == "Score de Risco" for m in self.at.metric)
+
+    def test_result_stays_while_nothing_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.assertTrue(self._results_visible())
+        self.at.run()
+        self.assertTrue(self._results_visible())
+
+    def test_result_hidden_when_snippet_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.at.text_area[0].set_value("x = 1\n").run()
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_input_mode_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.at.button(key="mode_btn_upload").click().run()
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_min_severity_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.at.sidebar.selectbox[0].select_index(3).run()  # "critical"
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_a_rule_is_toggled(self) -> None:
+        self._paste("eval(x)\n", "python")
+        rule = next(c for c in self.at.sidebar.checkbox if c.key.startswith("rule_toggle_"))
+        rule.uncheck().run()
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_demo_example_changes(self) -> None:
+        self.at.button(key="mode_btn_demo").click().run()
+        next(b for b in self.at.button if b.label == "Carregar e Analisar Exemplo").click().run()
+        self.assertTrue(self._results_visible())
+        example = next(s for s in self.at.selectbox if s.label.startswith("Escolha um exemplo"))
+        example.select_index(1).run()
+        self.assertFalse(self._results_visible())
 
 if __name__ == "__main__":
     unittest.main()
