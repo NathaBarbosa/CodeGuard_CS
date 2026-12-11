@@ -73,6 +73,8 @@ def export_html(result: ScanResult) -> str:
             ignored_findings=data["ignored_findings"],
             errors=data["errors"],
             limitations_notice=data["limitations_notice"],
+            filter_config=filter_summary(data)[0],
+            filter_warning=filter_summary(data)[1],
         )
 
     return _fallback_render_html(data, generated_at)
@@ -100,6 +102,12 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
         if cat_rows
         else ""
     )
+
+    filter_config, filter_warning = filter_summary(data)
+    filter_block = f'<div class="filter"><strong>Filtro da análise:</strong> {esc(filter_config)}'
+    if filter_warning:
+        filter_block += f'<div class="filter-warning">⚠️ {esc(filter_warning)}</div>'
+    filter_block += "</div>"
 
     if not data["findings"]:
         warn = '<p style="color:#9a3412;font-weight:600;">{}</p>'
@@ -184,6 +192,8 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
     .metric-card {{ background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:1.1rem 1.25rem; }}
     .metric-card .label {{ font-size:0.82rem; color:#475569; text-transform:uppercase; }}
     .metric-card .value {{ font-size:1.8rem; font-weight:700; margin-top:0.2rem; }}
+    .filter {{ background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:1rem 1.25rem; margin-bottom:1.5rem; font-size:0.92rem; }}
+    .filter-warning {{ margin-top:0.5rem; color:#9a3412; font-weight:600; }}
     .badge {{ display:inline-block; padding:0.2rem 0.65rem; border-radius:999px; font-size:0.78rem; font-weight:700; color:#fff; text-transform:uppercase; }}
     .sev-critical {{ background:#dc2626; }} .sev-high {{ background:#ea580c; }} .sev-medium {{ background:#ca8a04; }} .sev-low {{ background:#2563eb; }}
     .section-card {{ background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:1.5rem; margin-bottom:1.5rem; }}
@@ -210,6 +220,7 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
       <div class="metric-card"><div class="label">Crítica / Alta</div><div class="value" style="color:#dc2626;">{by_sev["critical"]} / {by_sev["high"]}</div></div>
       <div class="metric-card"><div class="label">Média / Baixa</div><div class="value" style="color:#ca8a04;">{by_sev["medium"]} / {by_sev["low"]}</div></div>
     </div>
+    {filter_block}
     {cat_block}
     <div class="section-card">
       <h2>Detalhamento dos Achados ({len(data["findings"])})</h2>
@@ -227,6 +238,7 @@ def export_markdown(result: ScanResult) -> str:
     result = redact_result(result)
     data = result.to_dict()
     s = data["summary"]
+    filter_config, filter_warning = filter_summary(data)
     lines = [
         "# Relatório de Segurança — CodeGuard",
         "",
@@ -236,6 +248,8 @@ def export_markdown(result: ScanResult) -> str:
         f"- **Total de achados:** {s['total_findings']} (Ignorados: {s['total_ignored']})",
         f"- **Por severidade:** Crítica={s['by_severity']['critical']}, Alta={s['by_severity']['high']}, "
         f"Média={s['by_severity']['medium']}, Baixa={s['by_severity']['low']}",
+        f"- **Filtro da análise:** {filter_config}",
+        *(["", f"> ⚠️ **Atenção:** {filter_warning}"] if filter_warning else []),
         "",
         "## Achados",
         "",
@@ -348,7 +362,24 @@ def export_sarif(result: ScanResult) -> str:
                 },
                 "invocations": [invocation],
                 "results": sarif_results,
+                "properties": {"filters": result.to_dict()["filters"]},
             }
         ],
     }
     return json.dumps(sarif_doc, ensure_ascii=False, indent=2)
+
+
+def filter_summary(data: dict[str, Any]) -> tuple[str, str]:
+    """Textos do filtro usado: (configuração, aviso de achados fora do relatório ou "")."""
+    filters = data["filters"]
+    disabled = ", ".join(filters["disabled_rules"]) or "nenhuma"
+    config = f"severidade mínima {filters['min_severity_pt']}; regras desligadas: {disabled}"
+    hidden = filters["hidden_findings"]
+    warning = (
+        f"{hidden} achado(s) ficaram fora deste relatório por causa do filtro. "
+        "Total, score e listas consideram só os achados exibidos; para ver todos, analise de novo "
+        "com severidade mínima Baixa e todas as regras ligadas."
+        if hidden
+        else ""
+    )
+    return config, warning

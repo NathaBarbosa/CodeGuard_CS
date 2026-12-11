@@ -250,6 +250,10 @@ class ScanResult:
     errors: list[ScanError] = field(default_factory=list)
     scanned_files: list[str] = field(default_factory=list)
     skipped_files: list[dict[str, str]] = field(default_factory=list)
+    # Filtro usado na análise e quantos achados ele tirou do resultado (#45).
+    min_severity: Severity = Severity.LOW
+    disabled_rules: list[str] = field(default_factory=list)
+    hidden_findings: int = 0
     duration_ms: float = 0.0
     risk_score: int = 0
     risk_level: str = "Baixo (Nenhum padrão detectado)"
@@ -265,6 +269,10 @@ class ScanResult:
         if not self.scanned_files and not self.findings:
             self.risk_level = NO_FILES_RISK_LEVEL
         return self
+
+    def has_filter(self) -> bool:
+        """True quando a severidade mínima ou regras desligadas podem ter tirado achados do resultado."""
+        return self.min_severity != Severity.LOW or bool(self.disabled_rules)
 
     def summary_by_severity(self) -> dict[str, int]:
         counts = {
@@ -303,6 +311,12 @@ class ScanResult:
             "findings": [f.to_dict() for f in self.findings],
             "ignored_findings": [ig.to_dict() for ig in self.ignored_findings],
             "errors": [err.to_dict() for err in self.errors],
+            "filters": {
+                "min_severity": self.min_severity.value,
+                "min_severity_pt": self.min_severity.label_pt,
+                "disabled_rules": list(self.disabled_rules),
+                "hidden_findings": self.hidden_findings,
+            },
             "limitations_notice": (
                 "O CodeGuard realiza análise estática leve baseada em regras conhecidas (regex e AST). "
                 "Ausência de achados não garante ausência de vulnerabilidades nem substitui revisão humana ou SAST completo."
