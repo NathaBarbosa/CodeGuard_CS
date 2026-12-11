@@ -160,6 +160,13 @@ AI_ASSISTANCE_AVAILABLE = False
 def _set_input_mode(mode: str) -> None:
     st.session_state["input_mode"] = mode
 
+
+def _save_result(result: ScanResult, signature: tuple, upload_info: dict | None = None) -> None:
+    """Guarda o resultado junto com a assinatura do que o gerou (entrada + configuração)."""
+    st.session_state["last_result"] = result
+    st.session_state["last_upload_info"] = upload_info
+    st.session_state["last_signature"] = signature
+
 def classify_uploads(names, detector=detect_language):
     """Separa os arquivos enviados em (suportados, ignorados). .zip conta como suportado."""
     supported, ignored = [], []
@@ -637,6 +644,14 @@ def main() -> None:
 
     scanner = CodeGuardScanner(rules=all_rules, config=config)
 
+    # O que, além da entrada, influencia o resultado: se mudar, o resultado antigo é descartado.
+    config_signature = (
+        min_sev_str,
+        tuple(sorted(enabled_ids)),
+        tuple(sorted(config.excluded_dirs)),
+    )
+    current_input: tuple = ("none",)
+
     tab_scan, tab_catalog, tab_about = st.tabs(
         ["Analisar Código", f"Catálogo de Regras ({len(all_rules)})", "Limitações e Arquitetura"]
     )
@@ -667,11 +682,18 @@ def main() -> None:
                 "manifestos (requirements.txt, package.json) ou um pacote .zip (máx. 1 MB por arquivo)",
                 accept_multiple_files=True,
             )
+            current_input = (
+                "upload",
+                tuple((uf.name, uf.size, getattr(uf, "file_id", "")) for uf in uploaded),
+            )
             if st.button("Analisar Arquivos", type="primary", disabled=not uploaded):
                 payload = [(uf.name, uf.getvalue()) for uf in uploaded]
                 supported, ignored = classify_uploads([name for name, _ in payload])
-                st.session_state["last_result"] = scanner.scan_uploaded_files(payload)
-                st.session_state["last_upload_info"] = {"supported": len(supported), "ignored": ignored}
+                _save_result(
+                    scanner.scan_uploaded_files(payload),
+                    (current_input, config_signature),
+                    {"supported": len(supported), "ignored": ignored},
+                )
 
         elif input_mode == "Colar Trecho de Código":
             c_lang, _ = st.columns([1, 3])
@@ -690,39 +712,51 @@ def main() -> None:
                     '    os.system(f"ping -c 1 {host}")'
                 ),
             )
+            current_input = ("paste", lang_choice, snippet_text)
             if st.button("Analisar Trecho", type="primary"):
                 if not snippet_text.strip():
                     st.warning("Cole um trecho de código antes de analisar.")
                 else:
-                    st.session_state["last_result"] = scanner.scan_snippet(
-                        snippet_text,
-                        language=None if lang_choice == "auto" else lang_choice,
-                        virtual_filename=snippet_virtual_name(lang_choice, snippet_text),
+                    _save_result(
+                        scanner.scan_snippet(
+                            snippet_text,
+                            language=None if lang_choice == "auto" else lang_choice,
+                            virtual_filename=snippet_virtual_name(lang_choice, snippet_text),
+                        ),
+                        (current_input, config_signature),
                     )
-                    st.session_state["last_upload_info"] = None
 
         else:
             sample_name = st.selectbox("Escolha um exemplo pronto:", list(DEMO_SAMPLES.keys()))
             sample_lang, sample_code = DEMO_SAMPLES[sample_name]
             st.code(sample_code, language=sample_lang)
+            current_input = ("demo", sample_name)
             if st.button("Carregar e Analisar Exemplo", type="primary"):
                 ext = ".py" if sample_lang == "python" else ".js"
-                st.session_state["last_result"] = scanner.scan_snippet(
-                    sample_code,
-                    language=sample_lang,
-                    virtual_filename=f"demo_sample{ext}",
+                _save_result(
+                    scanner.scan_snippet(
+                        sample_code,
+                        language=sample_lang,
+                        virtual_filename=f"demo_sample{ext}",
+                    ),
+                    (current_input, config_signature),
                 )
-                st.session_state["last_upload_info"] = None
 
         if "last_result" in st.session_state:
             st.divider()
-            _render_findings_section(
-                st.session_state["last_result"],
-                ai_enabled=ai_enabled,
-                ai_external=ai_external,
-                ai_key=ai_key,
-                upload_info=st.session_state.get("last_upload_info"),
-            )
+            if st.session_state.get("last_signature") == (current_input, config_signature):
+                _render_findings_section(
+                    st.session_state["last_result"],
+                    ai_enabled=ai_enabled,
+                    ai_external=ai_external,
+                    ai_key=ai_key,
+                    upload_info=st.session_state.get("last_upload_info"),
+                )
+            else:
+                st.info(
+                    "O resultado anterior foi ocultado porque o arquivo, o exemplo, o trecho ou as "
+                    "configurações mudaram. Clique em analisar novamente para ver o resultado atualizado."
+                )
 
     with tab_catalog:
         st.subheader("Catálogo Navegável de Regras de Segurança")
