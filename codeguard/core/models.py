@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from enum import Enum
 from typing import Any, Optional
 
@@ -235,6 +236,11 @@ def calculate_risk_score(findings: list[Finding]) -> tuple[int, str]:
     return score, level
 
 
+def _now_iso() -> str:
+    """Data e hora atuais no fuso da máquina, em ISO 8601 com o deslocamento (ex.: 2026-12-11T01:30:00-03:00)."""
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
 @dataclass
 class ScanResult:
     """Resultado consolidado de uma análise do CodeGuard."""
@@ -247,6 +253,8 @@ class ScanResult:
     duration_ms: float = 0.0
     risk_score: int = 0
     risk_level: str = "Baixo (Nenhum padrão detectado)"
+    # Início da análise; todos os relatórios mostram este horário, não o da exportação (#46).
+    analyzed_at: str = field(default_factory=_now_iso)
 
     def finalize(self) -> "ScanResult":
         """Ordena achados por gravidade/arquivo/linha e atualiza o score de risco."""
@@ -277,6 +285,7 @@ class ScanResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "analyzed_at": self.analyzed_at,
             "summary": {
                 "total_findings": len(self.findings),
                 "total_ignored": len(self.ignored_findings),

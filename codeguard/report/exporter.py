@@ -24,10 +24,33 @@ except ImportError:
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 
+def format_analyzed_at(analyzed_at: str) -> str:
+    """Data e hora da análise para leitura humana, com o fuso: 11/12/2026 01:30:00 (UTC-03:00)."""
+    try:
+        moment = datetime.fromisoformat(analyzed_at)
+    except ValueError:
+        return analyzed_at
+    if moment.tzinfo is None:
+        return moment.strftime("%d/%m/%Y %H:%M:%S")
+    offset = moment.strftime("%z")  # ex.: -0300
+    zone = "UTC" if offset in ("+0000", "-0000") else f"UTC{offset[:3]}:{offset[3:]}"
+    return f"{moment.strftime('%d/%m/%Y %H:%M:%S')} ({zone})"
+
+
+def _analyzed_at_utc(analyzed_at: str) -> str | None:
+    """Mesmo instante em UTC (formato exigido pelo SARIF), ou None se não houver fuso."""
+    try:
+        moment = datetime.fromisoformat(analyzed_at)
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        return None
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def export_json(result: ScanResult, indent: int = 2) -> str:
     """Exporta resultado completo estruturado em JSON (RF-28)."""
     payload = redact_result(result).to_dict()
-    payload["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload["tool"] = {"name": "CodeGuard", "version": __version__}
     return json.dumps(payload, ensure_ascii=False, indent=indent)
 
@@ -35,7 +58,7 @@ def export_json(result: ScanResult, indent: int = 2) -> str:
 def export_html(result: ScanResult) -> str:
     """Exporta relatório HTML autocontido e legível para leitura humana (RF-29)."""
     data = redact_result(result).to_dict()
-    generated_at = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+    generated_at = format_analyzed_at(data["analyzed_at"])
 
     if HAS_JINJA2 and jinja2 is not None:
         env = jinja2.Environment(
@@ -179,7 +202,7 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
   <div class="container">
     <header>
       <h1>CodeGuard — Relatório de Revisão de Código Seguro</h1>
-      <p>Gerado em {esc(generated_at)} • Arquivos analisados: {summary["scanned_files_count"]} • Tempo: {summary["duration_ms"]} ms</p>
+      <p>Análise feita em {esc(generated_at)} • Arquivos analisados: {summary["scanned_files_count"]} • Tempo: {summary["duration_ms"]} ms</p>
     </header>
     <div class="grid">
       <div class="metric-card"><div class="label">Score de Risco</div><div class="value">{f'{summary["risk_score"]}/100' if summary["scanned_files_count"] else "—"}</div><div>{esc(summary["risk_level"])}</div></div>
@@ -207,6 +230,7 @@ def export_markdown(result: ScanResult) -> str:
     lines = [
         "# Relatório de Segurança — CodeGuard",
         "",
+        f"- **Análise feita em:** {format_analyzed_at(data['analyzed_at'])}",
         f"- **Score de Risco:** {s['risk_score']}/100 ({s['risk_level']})",
         f"- **Arquivos analisados:** {s['scanned_files_count']}",
         f"- **Total de achados:** {s['total_findings']} (Ignorados: {s['total_ignored']})",
@@ -302,6 +326,14 @@ def export_sarif(result: ScanResult) -> str:
             }
         )
 
+    invocation: dict[str, Any] = {
+        # Mesmo critério do código de saída 2 da CLI: erro e nenhum arquivo analisado.
+        "executionSuccessful": not (result.errors and not result.scanned_files),
+    }
+    start_utc = _analyzed_at_utc(result.analyzed_at)
+    if start_utc:
+        invocation["startTimeUtc"] = start_utc
+
     sarif_doc = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
@@ -314,6 +346,7 @@ def export_sarif(result: ScanResult) -> str:
                         "rules": list(rules_seen.values()),
                     }
                 },
+                "invocations": [invocation],
                 "results": sarif_results,
             }
         ],
