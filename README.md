@@ -71,6 +71,15 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
+> No Ubuntu e no Debian, se aparecer **"ensurepip is not available"** ou **"The virtual environment was not successfully created"**, falta o pacote do ambiente virtual. Instale, apague a pasta criada pela metade e tente de novo:
+>
+> ```bash
+> sudo apt install python3-venv
+> rm -rf .venv
+> python3 -m venv .venv
+> source .venv/bin/activate
+> ```
+
 **Confira:** a linha do terminal deve começar com `(.venv)`. **Se não começar, pare aqui e não siga para o próximo passo**, porque as bibliotecas seriam instaladas no Python do seu computador, fora do projeto.
 
 ### 3. Instalar as dependências
@@ -185,6 +194,7 @@ python -m streamlit run codeguard/ui/app.py
 | `a execução de scripts foi desabilitada neste sistema` | Rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` uma vez (passo 2) |
 | `python não é reconhecido...` ou abre a Microsoft Store | Reinstale o Python marcando **"Add python.exe to PATH"** |
 | `python: command not found` (Linux / macOS) | Use `python3` fora do ambiente virtual |
+| `ensurepip is not available` (Ubuntu / Debian) | Rode `sudo apt install python3-venv` e crie o `.venv` de novo (passo 2) |
 | `git não é reconhecido...` | Instale o Git (pré-requisitos) e abra um terminal novo |
 | `... which is not on PATH` durante o `pip install` | O `(.venv)` não estava ativo: volte ao passo 2 |
 | `No module named streamlit` | Ative o `.venv` antes de abrir a interface |
