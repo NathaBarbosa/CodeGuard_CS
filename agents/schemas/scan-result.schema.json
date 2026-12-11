@@ -6,6 +6,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "analyzed_at",
     "summary",
     "scanned_files",
     "skipped_files",
@@ -16,6 +17,11 @@
     "limitations_notice"
   ],
   "properties": {
+    "analyzed_at": {
+      "type": "string",
+      "description": "Inicio da analise em ISO 8601 com o fuso (ex.: 2026-12-11T01:30:00-03:00).",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
     "summary": {
       "$ref": "#/$defs/summary"
     },

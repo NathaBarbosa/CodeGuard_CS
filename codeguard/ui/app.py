@@ -22,6 +22,7 @@ from codeguard.core.scanner import (
     CodeGuardScanner,
     detect_language,
     format_excluded_dirs,
+    is_unsupported_archive,
     parse_excluded_dirs,
 )
 from codeguard.report.exporter import (
@@ -217,66 +218,81 @@ def _risk_score_help() -> str:
 def _render_findings_section(result: ScanResult, ai_enabled: bool, ai_external: bool, ai_key: str, upload_info: dict | None = None,) -> None:    
     s = result.to_dict()["summary"]
 
-    # Painel de Resumo
-    col1, col2, col3, col4, col5 = st.columns(5)
-    col1.metric("Score de Risco", f"{s['risk_score']}/100", help=_risk_score_help())
-    risk_color, risk_icon = next(
-        (v for k, v in RISK_BADGE.items() if s["risk_level"].startswith(k)),
-        ("gray", None),
-    )
-    col1.badge(s["risk_level"], icon=risk_icon, color=risk_color)
-    col2.metric("Total de Achados", s["total_findings"])
-    col3.metric("Crítica / Alta", f"{s['by_severity']['critical']} / {s['by_severity']['high']}")
-    col4.metric("Média / Baixa", f"{s['by_severity']['medium']} / {s['by_severity']['low']}")
-    col5.metric("Suprimidos (ignore)", s["total_ignored"])
+    # Sem nenhum arquivo analisado não há resultado: score 0 "Baixo" e relatórios passariam por código limpo (#55).
+    nothing_scanned = not result.scanned_files
+    if not nothing_scanned:
+        if result.errors and result.findings:
+            st.warning(
+                "Análise incompleta: houve falha em parte dos arquivos (veja os avisos abaixo). "
+                "O score e os achados cobrem só o que foi analisado."
+            )
 
-    min_severity = st.session_state.get("min_severity", "low")
-    if min_severity != "low":
-        st.caption(
-            "O Score de Risco e os totais consideram só os achados de severidade "
-            f"{Severity.from_str(min_severity).label_pt} ou superior (filtro da barra lateral)."
+        # Painel de Resumo
+        col1, col2, col3, col4, col5 = st.columns(5)
+        col1.metric("Score de Risco", f"{s['risk_score']}/100", help=_risk_score_help())
+        risk_color, risk_icon = next(
+            (v for k, v in RISK_BADGE.items() if s["risk_level"].startswith(k)),
+            ("gray", None),
         )
+        col1.badge(s["risk_level"], icon=risk_icon, color=risk_color)
+        col2.metric("Total de Achados", s["total_findings"])
+        col3.metric("Crítica / Alta", f"{s['by_severity']['critical']} / {s['by_severity']['high']}")
+        col4.metric("Média / Baixa", f"{s['by_severity']['medium']} / {s['by_severity']['low']}")
+        col5.metric("Suprimidos (ignore)", s["total_ignored"])
 
-    # Exportação de Relatórios
-    exp_c1, exp_c2, exp_c3, exp_c4 = st.columns(4)
-    exp_c1.download_button(
-        "Exportar Relatório HTML",
-        data=export_html(result),
-        file_name="codeguard_relatorio.html",
-        mime="text/html",
-        width="stretch",
-    )
-    exp_c2.download_button(
-        "Exportar Resultado JSON",
-        data=export_json(result),
-        file_name="codeguard_resultado.json",
-        mime="application/json",
-        width="stretch",
-    )
-    exp_c3.download_button(
-        "Exportar Markdown",
-        data=export_markdown(result),
-        file_name="codeguard_relatorio.md",
-        mime="text/markdown",
-        width="stretch",
-    )
-    exp_c4.download_button(
-        "Exportar SARIF",
-        data=export_sarif(result),
-        file_name="codeguard_resultado.sarif.json",
-        mime="application/json",
-        width="stretch",
-    )
+        min_severity = st.session_state.get("min_severity", "low")
+        if min_severity != "low":
+            st.caption(
+                "O Score de Risco e os totais consideram só os achados de severidade "
+                f"{Severity.from_str(min_severity).label_pt} ou superior (filtro da barra lateral)."
+            )
+
+        # Exportação de Relatórios
+        exp_c1, exp_c2, exp_c3, exp_c4 = st.columns(4)
+        exp_c1.download_button(
+            "Exportar Relatório HTML",
+            data=export_html(result),
+            file_name="codeguard_relatorio.html",
+            mime="text/html",
+            width="stretch",
+        )
+        exp_c2.download_button(
+            "Exportar Resultado JSON",
+            data=export_json(result),
+            file_name="codeguard_resultado.json",
+            mime="application/json",
+            width="stretch",
+        )
+        exp_c3.download_button(
+            "Exportar Markdown",
+            data=export_markdown(result),
+            file_name="codeguard_relatorio.md",
+            mime="text/markdown",
+            width="stretch",
+        )
+        exp_c4.download_button(
+            "Exportar SARIF",
+            data=export_sarif(result),
+            file_name="codeguard_resultado.sarif.json",
+            mime="application/json",
+            width="stretch",
+        )
 
     error_paths = {err.file_path for err in result.errors}
     ignored = [n for n in (upload_info or {}).get("ignored", []) if n not in error_paths]
     if ignored:
         with st.expander(f"⚠️ Arquivos ignorados ({len(ignored)})", expanded=True):
             for name in ignored:
-                st.warning(
-                    f"**{name}**: tipo não analisado, arquivo ignorado. São analisados .py, .js, .jsx, "
-                    ".ts, .tsx, requirements.txt, package.json e .zip."
-                )
+                if is_unsupported_archive(name):
+                    st.warning(
+                        f"**{name}**: formato compactado não suportado, arquivo ignorado. "
+                        "Compacte o projeto como .zip e envie de novo."
+                    )
+                else:
+                    st.warning(
+                        f"**{name}**: tipo não analisado, arquivo ignorado. São analisados .py, .js, .jsx, "
+                        ".ts, .tsx, requirements.txt, package.json e .zip."
+                    )
 
     top_level = set(ignored)
     skipped = [sf for sf in result.skipped_files if sf["file"] not in top_level]
@@ -289,6 +305,18 @@ def _render_findings_section(result: ScanResult, ai_enabled: bool, ai_external: 
         with st.expander(f"⚠️ Avisos / Falhas parciais na análise ({len(result.errors)})", expanded=True):
             for err in result.errors:
                 st.warning(f"**{err.file_path}** (`{err.error_type}`): {err.message}")
+
+    if nothing_scanned:
+        if result.errors:
+            st.warning(
+                "Nenhum arquivo foi analisado (veja os avisos acima), "
+                "então não há score, achados nem relatório para exportar."
+            )
+        else:
+            st.warning(
+                "Nenhum arquivo suportado foi analisado, então não há score, achados nem relatório para exportar."
+            )
+        return
 
     # Estado vazio transparente
     if not result.findings:

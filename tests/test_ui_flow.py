@@ -94,6 +94,40 @@ class TestUiFlow(unittest.TestCase):
         self._upload(("grande.py", b"x = 1\n" * 200_000))
         self.assertTrue(any("grande.py" in w.value for w in self.at.warning))
 
+    def _ignored_warnings(self) -> list[str]:
+        return [w.value for w in self.at.warning if "arquivo ignorado" in w.value]
+
+    def test_unsupported_binary_and_archive_are_ignored_not_failed(self) -> None:
+        """RF-11 (#50): .7z, .rar e imagem vão para os ignorados, com os formatos aceitos."""
+        seven_zip = b"7z\xbc\xaf\x27\x1c\x00\x04" + bytes(range(256))
+        png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + bytes(64)
+        self._upload(("vulnerable.7z", seven_zip), ("projeto.rar", b"Rar!\x1a\x07\x00" + bytes(64)), ("foto.png", png))
+        ignored = self._ignored_warnings()
+        self.assertEqual(len(ignored), 3)
+        for name in ("vulnerable.7z", "projeto.rar"):
+            self.assertTrue(any(name in w and "Compacte o projeto como .zip" in w for w in ignored), name)
+        self.assertTrue(any("foto.png" in w and "São analisados" in w for w in ignored))
+        self.assertFalse(any(e.label.startswith("⚠️ Avisos / Falhas") for e in self.at.expander))
+        self.assertFalse(any("BinaryFile" in w.value for w in self.at.warning))
+        self.assertTrue(any("Nenhum arquivo suportado" in w.value for w in self.at.warning))
+
+    def test_supported_file_with_unsupported_archive_is_not_partial_failure(self) -> None:
+        """RF-11, RF-23 (#50): o .py é analisado por inteiro; o .7z só não é suportado."""
+        self._upload(("app.py", SAFE.read_bytes()), ("vulnerable.7z", b"7z\xbc\xaf\x27\x1c\x00\x04" + bytes(64)))
+        warnings = "\n".join(w.value for w in self.at.warning)
+        self.assertNotIn("não foi concluída", warnings)
+        self.assertIn("vulnerable.7z", warnings)
+        self.assertEqual(len(self.at.success), 1)
+
+    def test_broken_supported_files_are_still_failures(self) -> None:
+        """RF-11 (#50): .py binário e .zip corrompido continuam como falha da análise."""
+        self._upload(("binario.py", b"\x00\x01\x02eval(x)"), ("ruim.zip", b"isto nao e um zip"))
+        failures = "\n".join(w.value for w in self.at.warning)
+        self.assertIn("binario.py** (`BinaryFile`)", failures)
+        self.assertIn("ruim.zip** (`BadZipFile`)", failures)
+        self.assertEqual(self._ignored_warnings(), [])
+        self.assertEqual(len(self.at.success), 0)
+
     def test_paste_detects_language_and_shows_details(self) -> None:
         """RF-02, RF-04, RF-10, RF-14, RF-19, RF-24 a RF-27."""
         self._paste('import os\n\ndef f(host):\n    os.system("ping " + host)\n')
@@ -125,6 +159,46 @@ class TestUiFlow(unittest.TestCase):
         self._upload(("quebrado.py", b"def f(:\n"))
         self.assertTrue(any("quebrado.py" in w.value for w in self.at.warning))
         self.assertEqual(len(self.at.success), 0)
+
+    def _panel_and_exports_visible(self) -> tuple[bool, bool]:
+        return (
+            any(m.label == "Score de Risco" for m in self.at.metric),
+            bool(self.at.get("download_button")),
+        )
+
+    def test_nothing_analyzed_shows_no_score_nor_exports(self) -> None:
+        """RF-23 (#55): sem arquivo analisado não há selo de score, totais nem relatório."""
+        cases = {
+            "só tipo não suportado": [("notas.txt", b"eval(x)")],
+            ".zip sem arquivo suportado": [("p.zip", _zip({"leia.txt": "oi", "foto.png": "x"}))],
+        }
+        for name, files in cases.items():
+            with self.subTest(caso=name):
+                self.setUp()
+                self._upload(*files)
+                self.assertEqual(self._panel_and_exports_visible(), (False, False))
+                warnings = "\n".join(w.value for w in self.at.warning)
+                self.assertIn("Nenhum arquivo suportado foi analisado", warnings)
+                self.assertEqual(len(self.at.success), 0)
+
+    def test_nothing_analyzed_because_of_errors_points_to_warnings(self) -> None:
+        """RF-11, RF-23 (#55): a falha aparece, sem score nem exportação."""
+        self._upload(("binario.py", b"\x00\x01eval(x)"))
+        self.assertEqual(self._panel_and_exports_visible(), (False, False))
+        warnings = "\n".join(w.value for w in self.at.warning)
+        self.assertIn("binario.py", warnings)
+        self.assertIn("Nenhum arquivo foi analisado (veja os avisos acima)", warnings)
+
+    def test_partial_failure_with_findings_warns_result_is_incomplete(self) -> None:
+        """RF-11 (#55): com falha em parte dos arquivos, o resultado é marcado como incompleto."""
+        self._upload(("quebrado.py", b"def f(:\n"), ("ruim.py", b"eval(x)\n"))
+        self.assertEqual(self._panel_and_exports_visible(), (True, True))
+        self.assertTrue(any(w.value.startswith("Análise incompleta") for w in self.at.warning))
+
+    def test_complete_analysis_has_no_incomplete_warning(self) -> None:
+        self._upload(("ruim.py", b"eval(x)\n"))
+        self.assertEqual(self._panel_and_exports_visible(), (True, True))
+        self.assertFalse(any(w.value.startswith("Análise incompleta") for w in self.at.warning))
 
     def test_demo_samples_run_with_one_click(self) -> None:
         """RF-06."""

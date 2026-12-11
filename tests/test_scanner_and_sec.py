@@ -6,6 +6,7 @@ e benchmark sobre gabarito (Seção 7).
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import lzma
@@ -567,6 +568,67 @@ class TestBenchmarkAndSampleProjects(unittest.TestCase):
             rc_ok = cli_main(["scan", str(limpo)])
             self.assertEqual(rc_ok, 0, "arquivo limpo sem --fail-on-findings deve retornar 0")
 
+    def _cli_text(self, *args: str) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = cli_main(["scan", *args])
+        return rc, out.getvalue()
+
+    def test_cli_text_without_scanned_files_is_not_reported_as_clean(self) -> None:
+        """Nada analisado não pode aparecer como código limpo nem mostrar score (#55)."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            only_unsupported = Path(tmpdir) / "so_txt"
+            only_unsupported.mkdir()
+            (only_unsupported / "notas.txt").write_text("oi\n", encoding="utf-8")
+            empty = Path(tmpdir) / "vazia"
+            empty.mkdir()
+            cases = {
+                "caminho inexistente": (str(Path(tmpdir) / "meu_projeto"), 2),
+                "só tipos não suportados": (str(only_unsupported), 0),
+                "pasta vazia": (str(empty), 0),
+            }
+            for name, (target, expected_rc) in cases.items():
+                with self.subTest(caso=name):
+                    rc, output = self._cli_text(target)
+                    self.assertEqual(rc, expected_rc)
+                    self.assertIn("Nenhum arquivo foi analisado", output)
+                    self.assertNotIn("Nenhum padrão inseguro foi detectado", output)
+                    self.assertNotIn("Score de Risco", output)
+            _, output = self._cli_text(str(only_unsupported))
+            self.assertIn("1 arquivo(s) encontrados foram ignorados", output)
+            self.assertIn(".py", output)
+
+    def test_cli_text_with_partial_errors_warns_result_is_incomplete(self) -> None:
+        """Arquivo com erro: o resultado é marcado como incompleto, com ou sem achados (#55)."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            clean = Path(tmpdir) / "limpo"
+            clean.mkdir()
+            (clean / "ok.py").write_text("x = 1\n", encoding="utf-8")
+            (clean / "grande.py").write_text("#" * 1_100_000, encoding="utf-8")
+            rc, output = self._cli_text(str(clean))
+            self.assertEqual(rc, 0)
+            self.assertIn("análise incompleta", output)
+            self.assertLess(output.index("análise incompleta"), output.index("Score de Risco"))
+            self.assertNotIn("Nenhum padrão inseguro foi detectado pelas regras ativas", output)
+            self.assertIn("não dá para afirmar que o código está limpo", output)
+            self.assertIn("grande.py [FileTooLarge]", output)
+
+            (clean / "ruim.py").write_text("eval(x)\n", encoding="utf-8")
+            _, output = self._cli_text(str(clean))
+            self.assertIn("análise incompleta", output)
+            self.assertIn("CG-005", output)
+
+    def test_cli_text_complete_scan_keeps_clean_message(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            clean = Path(tmpdir) / "limpo.py"
+            clean.write_text("x = 1\n", encoding="utf-8")
+            rc, output = self._cli_text(str(clean))
+            self.assertEqual(rc, 0)
+            self.assertIn("Score de Risco      : 0/100", output)
+            self.assertIn("Nenhum padrão inseguro foi detectado pelas regras ativas.", output)
+            self.assertNotIn("análise incompleta", output)
+            self.assertNotIn("Nenhum arquivo foi analisado", output)
+
     def test_cli_scan_corrupted_zip_returns_2(self) -> None:
         """Pacote .zip corrompido retorna codigo 2, com ou sem --fail-on-findings."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -591,6 +653,35 @@ class TestBenchmarkAndSampleProjects(unittest.TestCase):
             ruim = Path(tmpdir) / "ruim.zip"
             ruim.write_bytes(cut)
             self.assertEqual(cli_main(["scan", str(ruim), "--fail-on-findings"]), 2)
+
+    def test_upload_unsupported_types_are_skipped_before_binary_and_size_checks(self) -> None:
+        """#50: formato não suportado é ignorado (com dica do .zip), não vira ScanError."""
+        big_7z = b"7z\xbc\xaf\x27\x1c" + b"\x00" * 2_000_000
+        res = CodeGuardScanner().scan_uploaded_files(
+            [
+                ("a.7z", big_7z),
+                ("b.tar.gz", b"\x1f\x8b\x08\x00" + bytes(32)),
+                ("c.PNG", b"\x89PNG\x00"),
+                ("notas.txt", b"eval(x)"),
+                ("ok.py", b"eval(x)\n"),
+            ]
+        )
+        self.assertEqual(res.errors, [])
+        self.assertEqual(res.scanned_files, ["ok.py"])
+        reasons = {sf["file"]: sf["reason"] for sf in res.skipped_files}
+        self.assertEqual(reasons["a.7z"], "Formato compactado não suportado; compacte como .zip")
+        self.assertEqual(reasons["b.tar.gz"], "Formato compactado não suportado; compacte como .zip")
+        self.assertEqual(reasons["c.PNG"], "Linguagem ou extensão não suportada")
+        self.assertEqual(reasons["notas.txt"], "Linguagem ou extensão não suportada")
+
+    def test_upload_supported_but_broken_files_are_still_errors(self) -> None:
+        res = CodeGuardScanner().scan_uploaded_files(
+            [("bin.py", b"\x00\x01eval(x)"), ("grande.js", b"x" * 1_100_000), ("Makefile", b"\x00\x00")]
+        )
+        self.assertEqual(
+            sorted((e.file_path, e.error_type) for e in res.errors),
+            [("Makefile", "BinaryFile"), ("bin.py", "BinaryFile"), ("grande.js", "FileTooLarge")],
+        )
 
     def test_zip_open_and_read_failures_become_scan_errors(self) -> None:
         buf = io.BytesIO()
