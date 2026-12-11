@@ -163,6 +163,35 @@ class CodeGuardScanner:
             selected.append(rule)
         return selected
 
+    def _catalog_rules(self) -> list[Rule]:
+        """Regras ligadas no catálogo, sem os filtros do usuário.
+
+        A análise roda todas e o filtro (severidade mínima e regras desligadas) é aplicado
+        no fim, em `_finalize`, para que o relatório saiba quantos achados ficaram de fora (#45).
+        As regras são independentes, então o resultado filtrado é o mesmo de rodar só as ativas.
+        """
+        return [rule for rule in self.all_rules if rule.enabled]
+
+    def _user_disabled_rule_ids(self) -> list[str]:
+        """Regras do catálogo desligadas pelo usuário (fora as escondidas só pela severidade mínima)."""
+        return sorted(
+            rule.id
+            for rule in self._catalog_rules()
+            if rule.id in self.config.disabled_rule_ids
+            or (self.config.enabled_rule_ids is not None and rule.id not in self.config.enabled_rule_ids)
+        )
+
+    def _finalize(self, result: ScanResult) -> ScanResult:
+        """Aplica o filtro do usuário, registra no resultado a configuração usada e finaliza."""
+        active_ids = {rule.id for rule in self.active_rules()}
+        kept = [f for f in result.findings if f.rule_id in active_ids]
+        result.hidden_findings = len(result.findings) - len(kept)
+        result.findings = kept
+        result.ignored_findings = [ig for ig in result.ignored_findings if ig.rule_id in active_ids]
+        result.min_severity = self.config.min_severity
+        result.disabled_rules = self._user_disabled_rule_ids()
+        return result.finalize()
+
     def _is_excluded_path(self, rel_path: str) -> bool:
         norm = rel_path.replace("\\", "/")
         parts = [p for p in norm.split("/") if p and p != "."]
@@ -248,7 +277,7 @@ class CodeGuardScanner:
                 )
             )
             result.duration_ms = (time.perf_counter() - t0) * 1000
-            return result.finalize()
+            return self._finalize(result)
 
         encoded_len = len(code.encode("utf-8", errors="replace"))
         if encoded_len > self.config.max_file_size_bytes:
@@ -263,12 +292,12 @@ class CodeGuardScanner:
                 )
             )
             result.duration_ms = (time.perf_counter() - t0) * 1000
-            return result.finalize()
+            return self._finalize(result)
 
         # Trecho copiado do meio de uma função vem recuado, o que seria erro de sintaxe em Python.
         source, margin = _strip_common_indent(code)
         chosen_lang = language.lower() if language and language != "auto" else detect_language(None, source)
-        rules = self.active_rules()
+        rules = self._catalog_rules()
         self._scan_single_text(source, virtual_filename, chosen_lang, rules, result)
         if margin:
             # Coluna e contexto voltam a corresponder ao texto que o usuário colou.
@@ -278,7 +307,7 @@ class CodeGuardScanner:
                     finding.column += len(margin)
                 finding.context_before, finding.context_after = extract_context(original_lines, finding.line)
         result.duration_ms = (time.perf_counter() - t0) * 1000
-        return result.finalize()
+        return self._finalize(result)
 
     def scan_uploaded_files(self, files: list[tuple[str, bytes]]) -> ScanResult:
         """
@@ -287,7 +316,7 @@ class CodeGuardScanner:
         """
         t0 = time.perf_counter()
         result = ScanResult()
-        rules = self.active_rules()
+        rules = self._catalog_rules()
 
         name_counts: dict[str, int] = {}
         for filename, raw_bytes in files:
@@ -345,7 +374,7 @@ class CodeGuardScanner:
             display_name = filename if name_counts[filename] == 1 else f"{filename} ({name_counts[filename]})"
             self._scan_single_text(text, display_name, lang, rules, result)
         result.duration_ms = (time.perf_counter() - t0) * 1000
-        return result.finalize()
+        return self._finalize(result)
 
     def _scan_zip_bytes(
         self,
@@ -497,9 +526,9 @@ class CodeGuardScanner:
                 )
             )
             result.duration_ms = (time.perf_counter() - t0) * 1000
-            return result.finalize()
+            return self._finalize(result)
 
-        rules = self.active_rules()
+        rules = self._catalog_rules()
 
         if path.is_file():
             if path.suffix.lower() == ".zip":
@@ -507,7 +536,7 @@ class CodeGuardScanner:
             else:
                 self._scan_disk_file(path, path.name, rules, result)
             result.duration_ms = (time.perf_counter() - t0) * 1000
-            return result.finalize()
+            return self._finalize(result)
 
         # Percorre pasta recursivamente respeitando exclusões e limites
         collected_files: list[Path] = []
@@ -535,7 +564,7 @@ class CodeGuardScanner:
             self._scan_disk_file(fpath, rel, rules, result)
 
         result.duration_ms = (time.perf_counter() - t0) * 1000
-        return result.finalize()
+        return self._finalize(result)
 
     def _scan_disk_file(
         self,

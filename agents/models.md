@@ -86,6 +86,9 @@ classDiagram
         +errors
         +scanned_files
         +skipped_files
+        +min_severity
+        +disabled_rules
+        +hidden_findings
         +duration_ms
         +risk_score
         +risk_level
@@ -212,7 +215,8 @@ Falha parcial registrada sem interromper a analise.
 
 ## ScanConfig
 
-Configuracao de execucao (nao e serializada em `ScanResult.to_dict()`).
+Configuracao de execucao. Nao e serializada inteira em `ScanResult.to_dict()`:
+o filtro usado (severidade minima e regras desligadas) vai para `filters`.
 
 | Campo | Tipo | Default |
 |---|---|---|
@@ -234,6 +238,9 @@ Configuracao de execucao (nao e serializada em `ScanResult.to_dict()`).
 | `errors` | `list[ScanError]` | `[]` |
 | `scanned_files` | `list[str]` | `[]` |
 | `skipped_files` | `list[dict[str, str]]` | `[]` (chaves `file` e `reason`) |
+| `min_severity` | `Severity` | `Severity.LOW` (severidade minima usada na analise) |
+| `disabled_rules` | `list[str]` | `[]` (regras do catalogo desligadas pelo usuario, em ordem) |
+| `hidden_findings` | `int` | `0` (achados que o filtro tirou do resultado) |
 | `duration_ms` | `float` | `0.0` |
 | `risk_score` | `int` | `0` |
 | `risk_level` | `str` | `"Baixo (Nenhum padrão detectado)"` |
@@ -242,6 +249,8 @@ Metodos:
 
 - `finalize()`: ordena `findings` por severidade (rank desc), caminho (case
   insensitive), linha e `rule_id`; recalcula `risk_score`/`risk_level`.
+- `has_filter()`: `True` se a severidade minima nao e `LOW` ou ha regras
+  desligadas.
 - `summary_by_severity()`: contagem fixa com as quatro chaves.
 - `summary_by_category()`: contagem por categoria, ordenada por total desc e
   nome asc.
@@ -284,8 +293,19 @@ Estrutura **estavel** (validada por `agents/schemas/scan-result.schema.json`):
   "findings": [],
   "ignored_findings": [],
   "errors": [],
+  "filters": {
+    "min_severity": "low",
+    "min_severity_pt": "Baixa",
+    "disabled_rules": [],
+    "hidden_findings": 0
+  },
   "limitations_notice": "..."
 }
 ```
+
+O scanner roda todas as regras ligadas no catalogo e so no fim aplica o filtro
+do usuario (`ScanConfig.min_severity`, `enabled_rule_ids`, `disabled_rule_ids`),
+contando em `hidden_findings` os achados que ficaram de fora. Os relatorios
+mostram esse filtro e avisam quando `hidden_findings > 0`.
 
 `risk_score` e `risk_level` ficam **dentro de `summary`**, nao no topo.
