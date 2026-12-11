@@ -3,3 +3,15 @@ primaryColor = "#5b21b6"
 
 [theme.dark]
 primaryColor = "#8b5cf6"
+
+[server]
+# Não pergunta o e-mail no terminal na primeira execução.
+showEmailPrompt = false
+
+[client]
+# Esconde o botão Deploy e as opções de desenvolvedor do menu.
+toolbarMode = "viewer"
+
+[browser]
+# Não envia estatísticas de uso ao Streamlit.
+gatherUsageStats = false
