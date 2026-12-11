@@ -11,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 
 from codeguard.core.rule_loader import load_rules
 from codeguard.core.scanner import CodeGuardScanner
+from codeguard.ui.app import AI_ASSISTANCE_AVAILABLE
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "codeguard" / "ui" / "app.py"
@@ -207,6 +208,7 @@ class TestUiFlow(unittest.TestCase):
         self.assertEqual(len(listed()), 1)
         self.assertIn("CG-004", listed()[0])
 
+    @unittest.skipUnless(AI_ASSISTANCE_AVAILABLE, "Apoio por IA desativado temporariamente")
     def test_ai_is_off_by_default_and_warns_before_external_use(self) -> None:
         """RF-36, RF-37, RNF-05."""
         self._paste("eval(x)\n", "python")
@@ -218,6 +220,52 @@ class TestUiFlow(unittest.TestCase):
         self.assertTrue(any("Revise e teste" in c.value for c in self.at.caption))
         next(c for c in self.at.checkbox if c.label.startswith("Usar API externa")).check().run()
         self.assertTrue(any("AVISO DE PRIVACIDADE" in w.value for w in self.at.warning))
+
+    def _results_visible(self) -> bool:
+        return any(m.label == "Score de Risco" for m in self.at.metric)
+
+    def test_result_stays_while_nothing_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.assertTrue(self._results_visible())
+        self.at.run()
+        self.assertTrue(self._results_visible())
+
+    def test_result_hidden_when_snippet_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.at.text_area[0].set_value("x = 1\n").run()
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_input_mode_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.at.button(key="mode_btn_upload").click().run()
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_min_severity_changes(self) -> None:
+        self._paste("eval(x)\n", "python")
+        self.at.sidebar.selectbox[0].select_index(3).run()  # "critical"
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_a_rule_is_toggled(self) -> None:
+        self._paste("eval(x)\n", "python")
+        rule = next(c for c in self.at.sidebar.checkbox if c.key.startswith("rule_toggle_"))
+        rule.uncheck().run()
+        self.assertFalse(self._results_visible())
+
+    def test_result_hidden_when_demo_example_changes(self) -> None:
+        self.at.button(key="mode_btn_demo").click().run()
+        next(b for b in self.at.button if b.label == "Carregar e Analisar Exemplo").click().run()
+        self.assertTrue(self._results_visible())
+        example = next(s for s in self.at.selectbox if s.label.startswith("Escolha um exemplo"))
+        example.select_index(1).run()
+        self.assertFalse(self._results_visible())
+    def test_ai_section_is_hidden_while_unavailable(self) -> None:
+        if AI_ASSISTANCE_AVAILABLE:
+            self.skipTest("Apoio por IA está ativo")
+        self._paste("eval(x)\n", "python")
+        ai_checkboxes = [c for c in self.at.checkbox if c.label.startswith("Habilitar explicação")]
+        self.assertFalse(ai_checkboxes)
+        ai_label = "🤖 Gerar Explicação Didática e Sugestão Assistida"
+        self.assertNotIn(ai_label, [b.label for b in self.at.button])
 
 
 if __name__ == "__main__":
