@@ -82,8 +82,57 @@ Os mesmos 6 aparecem na versão vulnerável e na corrigida.
 | CG-014 | 01, alteração de preço | Produto da loja não tem dono |
 | CG-015 (3x) | 05, `Schema().load(request.get_json())` | A entrada está sendo validada por um esquema, como a própria regra recomenda |
 
+Reexecutada em 2026-12-11 (commit `1e772b9`), já com as regras corrigidas a partir dela: 79 VP, 6 FP, 18 FN (precisão 92,9%, recall 81,4%). Por isso a rodada 1 deixou de ser cega (regra 4).
+
+## Rodada 2 (2026-12-11, commit `1e772b9`)
+
+Um projeto novo em `tests/blind_benchmark_rodada_2/hotel_security_benchmark/` (API de reservas de hotel em Flask, só Python), que não foi usado para ajustar as regras. O gabarito veio pronto e foi revisado antes da execução.
+
+```bash
+python -m codeguard.cli benchmark --samples-dir tests/blind_benchmark_rodada_2 --min-precision 0 --min-recall 0
+```
+
+| Métrica | Valor |
+|---|---|
+| Vulnerabilidades no gabarito | 12 (12 regras diferentes) |
+| Verdadeiros positivos (VP) | 11 |
+| Falsos positivos (FP) | 6 |
+| Falsos negativos (FN) | 1 |
+| Precisão | 64,7% |
+| Recall | 91,7% |
+| F1 | 75,9% |
+| Alertas na versão corrigida | 6 |
+
+### O que passou sem ser detectado (1)
+
+| Regra | Onde | O que escapou |
+|---|---|---|
+| CG-019 | `app.py:91` | Código de recuperação de senha (`code`) gravado no log; o nome `code` não é reconhecido como dado sensível. É o mesmo tipo de falha da rodada 1 com `codigo_recuperacao` |
+
+### Alertas fora do gabarito
+
+| Regra | Onde | Versão vulnerável | Versão corrigida | Observação |
+|---|---|---|---|---|
+| CG-013 | `/rooms`, `/partner-rates`, `/recover` | sim | sim | Rotas públicas por natureza, como na rodada 1 |
+| CG-013 | `/reservations` | sim | sim | Na corrigida, a rota exige o cookie de sessão e devolve 401 sem ele; a regra não reconhece essa checagem feita à mão |
+| CG-015 | `app.py:83` (`url` da query string) | sim | não | Ver "Revisão do gabarito" abaixo |
+| CG-015 | `app.py:89` / `:95` (`email` do formulário) | sim | sim | O valor só é repassado para gerar o código |
+| CG-014 | `app.py:80` (versão corrigida) | não | sim | A checagem de dono vem logo depois da busca (linha 83), e a regra não a enxerga |
+
+### Revisão do gabarito (feita antes da execução)
+
+Os 12 itens conferem com as linhas e com as regras. Dois pontos ficaram em aberto e o gabarito **não** foi alterado (regra 2):
+
+- `app.py:83`: a URL vem da query string e vai direto para o `requests.get`, sem validação. Poderia ser CG-015 (a ferramenta alertou).
+- `requirements.txt`: `requests==2.32.3` tem vulnerabilidade conhecida, corrigida na 2.32.4. Poderia ser CG-022 (a ferramenta não alertou).
+
+### Comparação com a rodada 1
+
+O recall foi maior (91,7% contra 79,4%) e a precisão, menor (64,7% contra 92,8%). Os erros repetem padrões já vistos na rodada 1: CG-013 em rotas públicas e CG-019 com nomes de dado sensível que a regra não conhece. Com um projeto só, os números variam muito com cada acerto ou erro.
+
 ## Limitações desta medição
 
 - Os projetos foram escritos a partir do catálogo do documento de escopo, e parte das regras já era conhecida. O gabarito foi fechado antes da execução, mas o teste não é 100% cego.
+- A rodada 2 tem um único projeto, só em Python, cobrindo 12 das 22 regras. Serve para comparar padrões de erro, não como medida geral.
 - São projetos pequenos e didáticos. Os números não representam o desempenho em sistemas reais.
 - O cálculo aceita diferença de até 2 linhas entre o achado e o gabarito.
