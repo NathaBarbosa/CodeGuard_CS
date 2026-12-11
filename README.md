@@ -14,50 +14,107 @@ O **CodeGuard** analisa arquivos individuais, trechos colados, diretórios ou pa
 
 ### Pré-requisitos
 
-- **Python 3.11 ou superior** (testado em 3.11 e 3.12)
+- **Python 3.11 ou 3.12** (versões testadas). No Windows, baixe em [python.org](https://www.python.org/downloads/) e, na instalação, marque **"Add python.exe to PATH"**.
+- **Git**, para baixar o projeto. No Windows, baixe em [git-scm.com](https://git-scm.com/download/win).
 
-### 1. Instalar dependências
+Para conferir, abra um terminal (no Windows, o **PowerShell**) e rode:
+
+**Windows:**
+
+```powershell
+python --version
+git --version
+```
+
+**Linux / macOS:**
+
+```bash
+python3 --version
+git --version
+```
+
+Os dois devem mostrar um número de versão. No Linux e no macOS, o comando do Python é `python3`. Depois de ativar o ambiente virtual (passo 2), `python` também funciona.
+
+### 1. Baixar o projeto
+
+Em qualquer pasta do seu computador (por exemplo, o Desktop):
 
 ```
-python -m venv .venv
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# Linux / macOS:
-# source .venv/bin/activate
+git clone https://github.com/NathaBarbosa/CodeGuard_CS.git
+cd CodeGuard_CS
+```
 
+O `git clone` cria a pasta `CodeGuard_CS`, e o `cd` entra nela. **Todos os comandos a partir daqui são rodados dentro da pasta `CodeGuard_CS`.**
+
+### 2. Criar e ativar o ambiente virtual
+
+O ambiente virtual (`.venv`) é uma pasta onde ficam as bibliotecas do CodeGuard, separadas do Python do seu computador.
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+> Se aparecer **"a execução de scripts foi desabilitada neste sistema"**, rode o comando abaixo uma única vez (ele vale só para o seu usuário) e tente ativar de novo:
+>
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> .venv\Scripts\Activate.ps1
+> ```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+> No Ubuntu e no Debian, se aparecer **"ensurepip is not available"** ou **"The virtual environment was not successfully created"**, falta o pacote do ambiente virtual. Instale, apague a pasta criada pela metade e tente de novo:
+>
+> ```bash
+> sudo apt install python3-venv
+> rm -rf .venv
+> python3 -m venv .venv
+> source .venv/bin/activate
+> ```
+
+**Confira:** a linha do terminal deve começar com `(.venv)`. **Se não começar, pare aqui e não siga para o próximo passo**, porque as bibliotecas seriam instaladas no Python do seu computador, fora do projeto.
+
+### 3. Instalar as dependências
+
+Com o `(.venv)` aparecendo:
+
+```
 pip install -r requirements.txt
 ```
 
-Para desenvolvimento (lint, testes de contrato e benchmark):
+Esse comando instala as bibliotecas de que o CodeGuard precisa (Streamlit, PyYAML, Jinja2 etc.). No fim deve aparecer `Successfully installed ...`.
 
-```
-pip install -e ".[dev]"
-```
+> Se aparecerem avisos como *"is installed in '...' which is not on PATH"*, o ambiente virtual **não** estava ativo. Volte ao passo 2.
 
-Para o módulo opcional de IA (desligado por padrão):
+### 4. Abrir a interface web
 
-```
-pip install -e ".[ai]"
-```
-
-A CLI e a suíte de testes também contam com fallbacks nativos em Python puro para quem quiser testar sem pacotes externos instalados.
-
-### 2. Iniciar a interface web (Streamlit)
+Ainda na pasta `CodeGuard_CS`, com o `(.venv)` aparecendo:
 
 ```
 python -m streamlit run codeguard/ui/app.py
 ```
 
-Usar `python -m streamlit` garante a execução no Windows mesmo quando a pasta `Scripts` do usuário não está no `PATH`. O atalho `python -m codeguard.cli ui` faz o mesmo.
+- O navegador abre sozinho. Se não abrir, acesse o endereço que aparece no terminal (`http://localhost:8501`).
+- Para **encerrar**, volte ao terminal e aperte `Ctrl+C`.
 
 Na interface é possível:
 
-1. Fazer upload de arquivos (`.py`, `.js`, `.ts`, `requirements.txt`, `package.json`) ou de um projeto `.zip`;
+1. Fazer upload de arquivos (`.py`, `.js`, `.jsx`, `.ts`, `.tsx`, `requirements.txt`, `package.json`) ou de um projeto `.zip`;
 2. Colar diretamente um trecho de código, com detecção automática de linguagem;
 3. Carregar exemplos prontos de demonstração (vulnerável vs. corrigido) com 1 clique;
 4. Filtrar por severidade, categoria OWASP, arquivo ou regra e exportar em **HTML**, **JSON**, **Markdown** ou **SARIF**.
 
-### 3. Usar via linha de comando (CLI)
+### 5. Usar via linha de comando (CLI)
+
+Na pasta `CodeGuard_CS`, com o `(.venv)` ativo:
 
 ```
 # Analisar um arquivo, diretório ou pacote .zip
@@ -79,9 +136,15 @@ python -m codeguard.cli rules
 python -m codeguard.cli benchmark
 ```
 
-### 4. Docker (backend)
+Troque `meu_projeto/` pelo caminho da pasta que você quer analisar. Os caminhos em `tests/samples/` são projetos de exemplo que já vêm com o CodeGuard.
+
+### 6. Docker (opcional)
+
+> **Não é necessário para usar a interface nem a linha de comando.** Esta seção é para quem quer rodar o CodeGuard dentro de um container. Exige o Docker instalado, e os comandos abaixo usam a sintaxe do terminal do Linux/macOS.
 
 A imagem Docker empacota apenas o backend/CLI. Ela não expõe portas nem inicia servidor HTTP: o frontend é uma aplicação Python separada e cuida da rede.
+
+Na pasta `CodeGuard_CS` (não precisa do `.venv`):
 
 ```
 # Construir a imagem
@@ -104,6 +167,48 @@ SCAN_DIR=./tests/samples docker compose run --rm codeguard \
 
 O container roda como usuário não-root (`appuser`). As regras YAML e o template Jinja2 são incluídos no pacote instalado via `pyproject.toml` (`package-data`).
 
+### Para abrir de novo depois
+
+Em **todo terminal novo**, entre na pasta e ative o ambiente antes de abrir a interface:
+
+**Windows (PowerShell):**
+
+```powershell
+cd caminho\para\CodeGuard_CS
+.venv\Scripts\Activate.ps1
+python -m streamlit run codeguard/ui/app.py
+```
+
+**Linux / macOS:**
+
+```bash
+cd caminho/para/CodeGuard_CS
+source .venv/bin/activate
+python -m streamlit run codeguard/ui/app.py
+```
+
+> Se aparecer **`No module named streamlit`**, o ambiente virtual não está ativo: rode a linha de ativação e tente de novo.
+
+### Problemas comuns
+
+| Mensagem | O que fazer |
+|---|---|
+| `a execução de scripts foi desabilitada neste sistema` | Rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` uma vez (passo 2) |
+| `python não é reconhecido...` ou abre a Microsoft Store | Reinstale o Python marcando **"Add python.exe to PATH"** |
+| `python: command not found` (Linux / macOS) | Use `python3` fora do ambiente virtual |
+| `ensurepip is not available` (Ubuntu / Debian) | Rode `sudo apt install python3-venv` e crie o `.venv` de novo (passo 2) |
+| `git não é reconhecido...` | Instale o Git (pré-requisitos) e abra um terminal novo |
+| `... which is not on PATH` durante o `pip install` | O `(.venv)` não estava ativo: volte ao passo 2 |
+| `No module named streamlit` | Ative o `.venv` antes de abrir a interface |
+
+### Para desenvolvedores (opcional)
+
+Quem só vai usar a ferramenta **não precisa** deste comando. Ele instala o lint, os testes de contrato e o benchmark:
+
+```
+pip install -e ".[dev]"
+```
+
 ---
 
 ## Arquitetura do Projeto
@@ -116,31 +221,41 @@ codeguard/
     regex_engine.py     # Motor por expressões regulares + supressão codeguard:ignore
     ast_engine.py       # Motor estrutural por AST para Python (rotas, IDOR, input, exceções, upload)
     scanner.py          # Orquestração, detecção de linguagem, limites e defesas anti-ZipSlip
-    ai_assistant.py     # Módulo opcional (desligado por padrão) para explicação didática pós-detecção
+    source_utils.py     # Utilitários de código-fonte (mascaramento de comentários)
   rules/
     common/*.yaml       # Regras compartilhadas Python + JavaScript
     python/*.yaml       # Regras específicas Python (AST e desserialização)
-    javascript/         # Regras exclusivas JS/Node
+    javascript/         # Reservada para regras exclusivas JS/Node (vazia por enquanto; ver README da pasta)
     config/*.yaml       # Regras para manifestos de dependências (CG-022)
   report/
     exporter.py         # Exportadores JSON, HTML, Markdown e SARIF
     metrics.py          # Cálculo de precisão, recall e F1 contra ground_truth.json
+    redaction.py        # Mascaramento de segredos antes da exportação
     templates/          # Template Jinja2 do relatório HTML
   ui/
     app.py              # Aplicação web em Streamlit
   cli.py                # Interface de linha de comando
 tests/
   samples/              # 3 projetos (Flask, Express, Misto) com versão vulnerável, segura e gabarito
-  blind_benchmark/      # 12 projetos do benchmark cego, fora do CI (ver docs/benchmark_cego.md)
+  blind_benchmark/      # 12 projetos do benchmark cego, fora do quality gate do CI (ver docs/benchmark_cego.md)
   test_rules.py         # Testes positivo + negativo para cada regra (CG-001 a CG-022)
   test_scanner_and_sec.py  # Testes de integração, segurança da ferramenta, CLI e relatórios
   test_contract_schemas.py # Contrato dos models contra agents/schemas/*.json
-auditoria/              # Corpus de regressão e auditoria de exemplo
+  test_corpus_regression.py # Regressão do corpus de casos por regra (tests/corpus/)
+  test_loader_new_rule.py  # Contrato das regras e regra nova por YAML (usa o exemplo CG-023 deste README)
+  test_report_redaction.py # Segredos mascarados nos relatórios exportados
+  test_ui_flow.py       # Fluxos da interface web (upload, trecho, filtros, catálogo)
+  test_ui_helpers.py    # Funções auxiliares da interface
+  test_config_and_ia.py # Configuração da análise, helpers da interface e módulo opcional
+  test_blind_benchmark.py  # Integridade do benchmark cego: estrutura, gabaritos e cobertura das regras
+  corpus/               # Casos de regressão por regra
+auditoria/              # Arquivo .patch histórico (correção de nomes repetidos no upload)
 docs/
   architecture_and_decisions.md
   benchmark_report.md
   benchmark_cego.md
   demo_script.md
+  validacao_qa.md       # Registro da validação de QA (RF e RNF)
 agents/                 # Contrato para agentes (models, schemas, padrões, checklist)
 AGENTS.md               # Ponto de entrada para agentes
 Dockerfile              # Imagem multi-stage do backend (sem portas HTTP)
@@ -250,7 +365,7 @@ O teto de 100 faz projetos com somas diferentes (146 ou 500, por exemplo) aparec
 
 ```
 # Com unittest (biblioteca padrão):
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 
 # Ou com pytest:
 pytest -v
@@ -262,7 +377,6 @@ pytest -v
 
 1. **Nunca executa o código analisado:** toda inspeção usa apenas leitura textual e `ast.parse`, com proteções contra Zip Slip (Path Traversal em `.zip`), limite de tamanho por arquivo (1 MB) e escape HTML completo nos relatórios exportados.
 2. **Escopo da análise:** o CodeGuard não faz análise interprocedural de fluxo de dados (taint analysis) nem substitui ferramentas SAST industriais ou revisão humana de arquitetura e regras de negócio.
-3. **IA generativa opcional e isolada:** desligada por padrão; quando acionada pelo usuário, atua exclusivamente explicando achados já confirmados pelas regras, nunca decidindo se há vulnerabilidade.
 
 ---
 
@@ -350,7 +464,6 @@ docker run --rm codeguard-backend python -m codeguard rules
 | 8.3 Regras por texto/estrutura | Híbrido: Regex para padrões gerais + AST para Python estruturais                       | Detecta falhas impossíveis por busca textual simples (rotas sem proteção, IDOR, upload sem sanitização)                                   |      |              |
 | 8.4 Interface                  | Interface web como principal + CLI completa                                            | A web facilita uso didático e demonstração visual; a CLI viabiliza automação local, testes e benchmark reprodutível                       |      |              |
 | 8.5 Histórico de análises      | Sem persistência de código analisado em banco de dados                                 | Preserva privacidade por padrão e mantém a ferramenta leve e sem necessidade de cadastro                                                  |      |              |
-| 8.6 IA generativa              | Módulo opcional, desligado por padrão, restrito à explicação e sugestão revisível      | Respeita o princípio de ferramenta explicável baseada em regras; inclui modo tutor local offline sem envio externo de dados               |      |              |
 | 8.7 Severidade                 | Fixa por regra (critical, high, medium, low) com pesos transparentes                   | Previsível, auditável e fácil de justificar tecnicamente durante revisões                                                                 |      |              |
 | 8.8 Medição de qualidade       | Benchmark automatizado com 3 projetos vulneráveis + gabarito JSON + versões corrigidas | Permite reportar precisão, recall e F1-Score e comprovar zero alertas nas versões corrigidas                                              |      |              |
 
@@ -358,10 +471,10 @@ docker run --rm codeguard-backend python -m codeguard rules
 
 ## Autores
 
-Hellen, Yasmim, Thiago, Yago e Nathã.
+Hellen, Yasmin, Thiago, Yago e Nathã.
 
 ---
 
 ## Licença
 
-Este projeto está licenciado sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+Este projeto está licenciado sob a licença MIT. Veja o arquivo `LICENSE.txt` para mais detalhes.
