@@ -14,50 +14,90 @@ O **CodeGuard** analisa arquivos individuais, trechos colados, diretórios ou pa
 
 ### Pré-requisitos
 
-- **Python 3.11 ou superior** (testado em 3.11 e 3.12)
+- **Python 3.11 ou 3.12** (versões testadas). No Windows, baixe em [python.org](https://www.python.org/downloads/) e, na instalação, marque **"Add python.exe to PATH"**.
+- **Git**, para baixar o projeto. No Windows, baixe em [git-scm.com](https://git-scm.com/download/win).
 
-### 1. Instalar dependências
+Para conferir, abra um terminal (no Windows, o **PowerShell**) e rode:
 
 ```
-python -m venv .venv
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# Linux / macOS:
-# source .venv/bin/activate
+python --version
+git --version
+```
 
+Os dois devem mostrar um número de versão.
+
+### 1. Baixar o projeto
+
+Em qualquer pasta do seu computador (por exemplo, o Desktop):
+
+```
+git clone https://github.com/NathaBarbosa/CodeGuard_CS.git
+cd CodeGuard_CS
+```
+
+O `git clone` cria a pasta `CodeGuard_CS`, e o `cd` entra nela. **Todos os comandos a partir daqui são rodados dentro da pasta `CodeGuard_CS`.**
+
+### 2. Criar e ativar o ambiente virtual
+
+O ambiente virtual (`.venv`) é uma pasta onde ficam as bibliotecas do CodeGuard, separadas do Python do seu computador.
+
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+> Se aparecer **"a execução de scripts foi desabilitada neste sistema"**, rode o comando abaixo uma única vez (ele vale só para o seu usuário) e tente ativar de novo:
+>
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> .venv\Scripts\Activate.ps1
+> ```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Confira:** a linha do terminal deve começar com `(.venv)`. **Se não começar, pare aqui e não siga para o próximo passo**, porque as bibliotecas seriam instaladas no Python do seu computador, fora do projeto.
+
+### 3. Instalar as dependências
+
+Com o `(.venv)` aparecendo:
+
+```
 pip install -r requirements.txt
 ```
 
-Para desenvolvimento (lint, testes de contrato e benchmark):
+Esse comando instala as bibliotecas de que o CodeGuard precisa (Streamlit, PyYAML, Jinja2 etc.). No fim deve aparecer `Successfully installed ...`.
 
-```
-pip install -e ".[dev]"
-```
+> Se aparecerem avisos como *"is installed in '...' which is not on PATH"*, o ambiente virtual **não** estava ativo. Volte ao passo 2.
 
-Para o módulo opcional de IA (desligado por padrão):
+### 4. Abrir a interface web
 
-```
-pip install -e ".[ai]"
-```
-
-A CLI e a suíte de testes também contam com fallbacks nativos em Python puro para quem quiser testar sem pacotes externos instalados.
-
-### 2. Iniciar a interface web (Streamlit)
+Ainda na pasta `CodeGuard_CS`, com o `(.venv)` aparecendo:
 
 ```
 python -m streamlit run codeguard/ui/app.py
 ```
 
-Usar `python -m streamlit` garante a execução no Windows mesmo quando a pasta `Scripts` do usuário não está no `PATH`. O atalho `python -m codeguard.cli ui` faz o mesmo.
+- **Na primeira vez**, o Streamlit pergunta um e-mail (`Email:`). É opcional: **aperte Enter** para pular.
+- O navegador abre sozinho. Se não abrir, acesse o endereço que aparece no terminal (`http://localhost:8501`).
+- Para **encerrar**, volte ao terminal e aperte `Ctrl+C`.
 
 Na interface é possível:
 
-1. Fazer upload de arquivos (`.py`, `.js`, `.ts`, `requirements.txt`, `package.json`) ou de um projeto `.zip`;
+1. Fazer upload de arquivos (`.py`, `.js`, `.jsx`, `.ts`, `.tsx`, `requirements.txt`, `package.json`) ou de um projeto `.zip`;
 2. Colar diretamente um trecho de código, com detecção automática de linguagem;
 3. Carregar exemplos prontos de demonstração (vulnerável vs. corrigido) com 1 clique;
 4. Filtrar por severidade, categoria OWASP, arquivo ou regra e exportar em **HTML**, **JSON**, **Markdown** ou **SARIF**.
 
-### 3. Usar via linha de comando (CLI)
+### 5. Usar via linha de comando (CLI)
+
+Na pasta `CodeGuard_CS`, com o `(.venv)` ativo:
 
 ```
 # Analisar um arquivo, diretório ou pacote .zip
@@ -79,9 +119,11 @@ python -m codeguard.cli rules
 python -m codeguard.cli benchmark
 ```
 
-### 4. Docker (backend)
+### 6. Docker (backend)
 
 A imagem Docker empacota apenas o backend/CLI. Ela não expõe portas nem inicia servidor HTTP: o frontend é uma aplicação Python separada e cuida da rede.
+
+Na pasta `CodeGuard_CS` (não precisa do `.venv`):
 
 ```
 # Construir a imagem
@@ -103,6 +145,47 @@ SCAN_DIR=./tests/samples docker compose run --rm codeguard \
 ```
 
 O container roda como usuário não-root (`appuser`). As regras YAML e o template Jinja2 são incluídos no pacote instalado via `pyproject.toml` (`package-data`).
+
+### Para abrir de novo depois
+
+Em **todo terminal novo**, entre na pasta e ative o ambiente antes de abrir a interface:
+
+**Windows (PowerShell):**
+
+```powershell
+cd caminho\para\CodeGuard_CS
+.venv\Scripts\Activate.ps1
+python -m streamlit run codeguard/ui/app.py
+```
+
+**Linux / macOS:**
+
+```bash
+cd caminho/para/CodeGuard_CS
+source .venv/bin/activate
+python -m streamlit run codeguard/ui/app.py
+```
+
+> Se aparecer **`No module named streamlit`**, o ambiente virtual não está ativo: rode a linha de ativação e tente de novo.
+
+### Problemas comuns
+
+| Mensagem | O que fazer |
+|---|---|
+| `a execução de scripts foi desabilitada neste sistema` | Rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` uma vez (passo 2) |
+| `python não é reconhecido...` ou abre a Microsoft Store | Reinstale o Python marcando **"Add python.exe to PATH"** |
+| `git não é reconhecido...` | Instale o Git (pré-requisitos) e abra um terminal novo |
+| `... which is not on PATH` durante o `pip install` | O `(.venv)` não estava ativo: volte ao passo 2 |
+| `No module named streamlit` | Ative o `.venv` antes de abrir a interface |
+| O terminal parou em `Email:` | Aperte Enter |
+
+### Para desenvolvedores (opcional)
+
+Quem só vai usar a ferramenta **não precisa** deste comando. Ele instala o lint, os testes de contrato e o benchmark:
+
+```
+pip install -e ".[dev]"
+```
 
 ---
 
