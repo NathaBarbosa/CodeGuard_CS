@@ -1,0 +1,75 @@
+{
+  "project_name": "Plataforma Chat Híbrida Py+JS",
+  "expected_findings": [
+    {
+      "file": "backend/requirements.txt",
+      "line": 1,
+      "rule_id": "CG-022",
+      "trecho": "fastapi==0.68.0",
+      "description": "Versão antiga do FastAPI"
+    },
+    {
+      "file": "backend/requirements.txt",
+      "line": 2,
+      "rule_id": "CG-022",
+      "trecho": "requests==2.24.0",
+      "description": "Versão antiga do requests"
+    },
+    {
+      "file": "backend/api.py",
+      "line": 9,
+      "rule_id": "CG-012",
+      "trecho": "app.add_middleware(CORSMiddleware, allow_origins=[\"*\"])",
+      "description": "CORS configurado com wildcard '*'"
+    },
+    {
+      "file": "backend/api.py",
+      "line": 14,
+      "rule_id": "CG-004",
+      "trecho": "    rows = conn.execute(f\"SELECT id, name FROM channels WHERE name LIKE '%{q}%'\").fetchall()",
+      "description": "Consulta SQL montada por interpolação"
+    },
+    {
+      "file": "backend/api.py",
+      "line": 19,
+      "rule_id": "CG-006",
+      "trecho": "    subprocess.run(f\"tar -czf /tmp/{name}.tar.gz /data/{name}\", shell=True)",
+      "description": "Execução de comando tar via shell=True com interpolação"
+    },
+    {
+      "file": "backend/api.py",
+      "line": 24,
+      "rule_id": "CG-010",
+      "trecho": "    r = requests.get(url, verify=False)",
+      "description": "Requisição HTTPS com verify=False"
+    },
+    {
+      "file": "backend/api.py",
+      "line": 29,
+      "rule_id": "CG-018",
+      "trecho": "    return JSONResponse(status_code=500, content={\"trace\": str(exc)})",
+      "description": "Exceção interna exposta na resposta HTTP"
+    },
+    {
+      "file": "frontend/gateway.js",
+      "line": 6,
+      "rule_id": "CG-016",
+      "trecho": "  res.cookie(\"chat_uid\", \"u100\", { httpOnly: false, secure: false });",
+      "description": "Cookie definido sem HttpOnly e Secure"
+    },
+    {
+      "file": "frontend/gateway.js",
+      "line": 7,
+      "rule_id": "CG-007",
+      "trecho": "  res.send(`<p>${body}</p>`);",
+      "description": "HTML refletido sem escape"
+    },
+    {
+      "file": "frontend/MessageBubble.tsx",
+      "line": 4,
+      "rule_id": "CG-007",
+      "trecho": "  return <div dangerouslySetInnerHTML={{ __html: rawHtml }} />;",
+      "description": "Renderização via dangerouslySetInnerHTML sem sanitização"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "project_name": "Delivery Tracker Node",
+  "expected_findings": [
+    {
+      "file": "package.json",
+      "line": 5,
+      "rule_id": "CG-022",
+      "trecho": "    \"lodash\": \"4.17.15\"",
+      "description": "Versão antiga do lodash com prototype pollution"
+    },
+    {
+      "file": "couriers.js",
+      "line": 1,
+      "rule_id": "CG-002",
+      "trecho": "const COURIER_PINS = { motoboy1: \"entregador123\" };",
+      "description": "PIN de entregador armazenado em texto puro"
+    },
+    {
+      "file": "couriers.js",
+      "line": 4,
+      "rule_id": "CG-002",
+      "trecho": "  return COURIER_PINS[id] === pin;",
+      "description": "Comparação direta de senha em texto puro"
+    },
+    {
+      "file": "couriers.js",
+      "line": 8,
+      "rule_id": "CG-011",
+      "trecho": "  return \"TRK-\" + Math.floor(Math.random() * 1000000);",
+      "description": "Geração de ID com Math.random"
+    },
+    {
+      "file": "eta.js",
+      "line": 4,
+      "rule_id": "CG-005",
+      "trecho": "  return eval(ruleCode);",
+      "description": "Execução dinâmica de expressão com eval"
+    },
+    {
+      "file": "eta.js",
+      "line": 8,
+      "rule_id": "CG-006",
+      "trecho": "  return execSync(\"ping -c 1 \" + ip).toString();",
+      "description": "Execução de comando SO com execSync concatenado"
+    },
+    {
+      "file": "server.js",
+      "line": 9,
+      "rule_id": "CG-019",
+      "trecho": "    console.info(\"Courier auth:\", q.id, q.pin);",
+      "description": "PIN do entregador registrado no log"
+    },
+    {
+      "file": "server.js",
+      "line": 14,
+      "rule_id": "CG-015",
+      "trecho": "    res.end(pingDevice(q.ip));",
+      "description": "Parâmetro ip passado diretamente sem validação"
+    }
+  ]
+}

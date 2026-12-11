@@ -1,0 +1,6 @@
+import os
+
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+DEBUG = False
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_HTTPONLY = True

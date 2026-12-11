@@ -1,0 +1,131 @@
+{
+  "project_name": "Loja Virtual Flask",
+  "expected_findings": [
+    {
+      "file": "requirements.txt",
+      "line": 3,
+      "rule_id": "CG-022",
+      "trecho": "PyJWT==2.1.0",
+      "description": "Versão antiga de PyJWT com histórico de vulnerabilidades"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 4,
+      "rule_id": "CG-022",
+      "trecho": "Werkzeug==2.0.1",
+      "description": "Versão antiga de Werkzeug com vulnerabilidades conhecidas"
+    },
+    {
+      "file": "config.py",
+      "line": 4,
+      "rule_id": "CG-001",
+      "trecho": "    STRIPE_API_KEY = \"sk_live_51N9xK2L8pQ4mR7vT1wZ0yB3cD6eF9gH\"",
+      "description": "Chave de API do Stripe hardcoded"
+    },
+    {
+      "file": "config.py",
+      "line": 5,
+      "rule_id": "CG-008",
+      "trecho": "    DEBUG = True",
+      "description": "Modo debug ativado diretamente"
+    },
+    {
+      "file": "config.py",
+      "line": 6,
+      "rule_id": "CG-016",
+      "trecho": "    SESSION_COOKIE_SECURE = False",
+      "description": "Cookie de sessão sem atributo Secure"
+    },
+    {
+      "file": "config.py",
+      "line": 7,
+      "rule_id": "CG-016",
+      "trecho": "    SESSION_COOKIE_HTTPONLY = False",
+      "description": "Cookie de sessão sem atributo HttpOnly"
+    },
+    {
+      "file": "config.py",
+      "line": 8,
+      "rule_id": "CG-001",
+      "trecho": "    JWT_SECRET = \"super-secret-store-key\"",
+      "description": "Segredo JWT hardcoded"
+    },
+    {
+      "file": "auth_service.py",
+      "line": 6,
+      "rule_id": "CG-002",
+      "trecho": "USERS_PLAIN = {\"ana\": \"senha123\", \"carlos\": \"qwerty99\"}",
+      "description": "Senhas armazenadas em texto puro"
+    },
+    {
+      "file": "auth_service.py",
+      "line": 9,
+      "rule_id": "CG-002",
+      "trecho": "    if username in USERS_PLAIN and USERS_PLAIN[username] == password:",
+      "description": "Comparação direta de senha em texto puro"
+    },
+    {
+      "file": "auth_service.py",
+      "line": 14,
+      "rule_id": "CG-003",
+      "trecho": "    digest = hashlib.md5(raw_password.encode(\"utf-8\")).hexdigest()",
+      "description": "Hash de senha calculado com MD5"
+    },
+    {
+      "file": "auth_service.py",
+      "line": 18,
+      "rule_id": "CG-011",
+      "trecho": "    token = str(random.randint(100000, 999999))",
+      "description": "Uso de random.randint para token de recuperação"
+    },
+    {
+      "file": "auth_service.py",
+      "line": 22,
+      "rule_id": "CG-017",
+      "trecho": "    payload = jwt.decode(token_str, options={\"verify_signature\": False})",
+      "description": "Decodificação de JWT sem verificação de assinatura"
+    },
+    {
+      "file": "orders.py",
+      "line": 15,
+      "rule_id": "CG-004",
+      "trecho": "    query = \"SELECT id, name, price FROM products WHERE name LIKE '%\" + term + \"%'\"",
+      "description": "Consulta SQL montada por concatenação de string"
+    },
+    {
+      "file": "orders.py",
+      "line": 22,
+      "rule_id": "CG-014",
+      "trecho": "    cur = conn.execute(\"SELECT id, customer_id, total FROM orders WHERE id = ?\", (order_id,))",
+      "description": "Acesso a pedido por ID sem checar propriedade"
+    },
+    {
+      "file": "orders.py",
+      "line": 37,
+      "rule_id": "CG-007",
+      "trecho": "    tpl = \"<div>\" + msg + \"</div>\"",
+      "description": "Renderização HTML concatenando entrada do usuário"
+    },
+    {
+      "file": "orders.py",
+      "line": 43,
+      "rule_id": "CG-010",
+      "trecho": "    resp = requests.get(\"https://carrier.example.com/rates?zip=\" + data.get(\"zip\", \"\"), verify=False)",
+      "description": "Requisição HTTPS com verify=False"
+    },
+    {
+      "file": "app.py",
+      "line": 24,
+      "rule_id": "CG-019",
+      "trecho": "    logger.info(f\"Login attempt for {user} with password {pwd}\")",
+      "description": "Senha registrada em log de aplicação"
+    },
+    {
+      "file": "app.py",
+      "line": 29,
+      "rule_id": "CG-018",
+      "trecho": "    return jsonify({\"error\": str(err)}), 500",
+      "description": "Exceção interna exposta na resposta HTTP"
+    }
+  ]
+}

@@ -239,6 +239,7 @@ tests/
   samples/              # 3 projetos (Flask, Express, Misto) com versão vulnerável, segura e gabarito
   blind_benchmark/      # 12 projetos do benchmark cego, fora do quality gate do CI (ver docs/benchmark_cego.md)
   blind_benchmark_rodada_2/  # Rodada 2 do benchmark cego (ver docs/benchmark_cego.md)
+  blind_benchmark_rodada_3/  # Rodada 3 do benchmark cego, 12 projetos (ver docs/benchmark_cego.md)
   test_rules.py         # Testes positivo + negativo para cada regra (CG-001 a CG-022)
   test_scanner_and_sec.py  # Testes de integração, segurança da ferramenta, CLI e relatórios
   test_contract_schemas.py # Contrato dos models contra agents/schemas/*.json

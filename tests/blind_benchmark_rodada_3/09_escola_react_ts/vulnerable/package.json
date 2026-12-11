@@ -1,0 +1,8 @@
+{
+  "name": "portal-escolar-ui",
+  "version": "1.0.0",
+  "dependencies": {
+    "react": "^18.2.0",
+    "dompurify": "2.2.0"
+  }
+}

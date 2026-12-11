@@ -1,0 +1,68 @@
+{
+  "project_name": "Clínica Médica Node Puro",
+  "expected_findings": [
+    {
+      "file": "package.json",
+      "line": 5,
+      "rule_id": "CG-022",
+      "trecho": "    \"axios\": \"0.21.1\"",
+      "description": "Versão antiga do axios com SSRF/vulnerabilidades conhecidas"
+    },
+    {
+      "file": "users.js",
+      "line": 1,
+      "rule_id": "CG-002",
+      "trecho": "const RECORDS = { dr_silva: \"clinica2024\", enf_costa: \"saude99\" };",
+      "description": "Senhas em texto puro no código"
+    },
+    {
+      "file": "users.js",
+      "line": 4,
+      "rule_id": "CG-002",
+      "trecho": "  return RECORDS[user] === pass;",
+      "description": "Comparação direta de senha em texto puro"
+    },
+    {
+      "file": "users.js",
+      "line": 8,
+      "rule_id": "CG-011",
+      "trecho": "  return Math.random().toString(36).substring(2, 10);",
+      "description": "Uso de Math.random para código de convite"
+    },
+    {
+      "file": "integration.js",
+      "line": 4,
+      "rule_id": "CG-010",
+      "trecho": "const agent = new https.Agent({ rejectUnauthorized: false });",
+      "description": "Agente HTTPS com rejectUnauthorized: false"
+    },
+    {
+      "file": "integration.js",
+      "line": 11,
+      "rule_id": "CG-006",
+      "trecho": "  exec(\"dcm2jpg /data/\" + filename, () => {});",
+      "description": "Execução de comando SO por concatenação com exec"
+    },
+    {
+      "file": "db.js",
+      "line": 2,
+      "rule_id": "CG-004",
+      "trecho": "  return \"SELECT * FROM patients WHERE cpf = '\" + cpf + \"'\";",
+      "description": "Consulta SQL concatenada"
+    },
+    {
+      "file": "index.js",
+      "line": 10,
+      "rule_id": "CG-019",
+      "trecho": "    console.log(\"Login attempt:\", parsed.query.user, parsed.query.pass);",
+      "description": "Senha impressa no console"
+    },
+    {
+      "file": "index.js",
+      "line": 14,
+      "rule_id": "CG-015",
+      "trecho": "    convertDicom(parsed.query.file);",
+      "description": "Parâmetro de query repassado diretamente sem validação"
+    }
+  ]
+}
