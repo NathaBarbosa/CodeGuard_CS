@@ -1,0 +1,103 @@
+{
+  "project_name": "Clínica Médica FastAPI",
+  "expected_findings": [
+    {
+      "file": "requirements.txt",
+      "line": 3,
+      "rule_id": "CG-022",
+      "trecho": "PyYAML==5.3.1",
+      "description": "Versão antiga do PyYAML com falha de desserialização"
+    },
+    {
+      "file": "settings.py",
+      "line": 1,
+      "rule_id": "CG-001",
+      "trecho": "HL7_API_KEY = \"hl7_live_99887766554433221100aabbcc\"",
+      "description": "Chave de integração HL7 hardcoded"
+    },
+    {
+      "file": "settings.py",
+      "line": 2,
+      "rule_id": "CG-008",
+      "trecho": "DEBUG_MODE = True",
+      "description": "Flag de debug habilitada diretamente"
+    },
+    {
+      "file": "settings.py",
+      "line": 3,
+      "rule_id": "CG-012",
+      "trecho": "CORS_ALLOW_ORIGINS = [\"*\"]",
+      "description": "Origens CORS permitindo wildcard '*'"
+    },
+    {
+      "file": "security.py",
+      "line": 8,
+      "rule_id": "CG-003",
+      "trecho": "    return hashlib.sha1(pin.encode()).hexdigest()",
+      "description": "Hash de PIN calculado com SHA-1"
+    },
+    {
+      "file": "security.py",
+      "line": 11,
+      "rule_id": "CG-011",
+      "trecho": "    return str(random.randrange(1000, 9999))",
+      "description": "Uso de random.randrange para código OTP"
+    },
+    {
+      "file": "security.py",
+      "line": 14,
+      "rule_id": "CG-017",
+      "trecho": "    return jwt.get_unverified_claims(token)",
+      "description": "Extração de claims sem verificação de assinatura"
+    },
+    {
+      "file": "reports.py",
+      "line": 9,
+      "rule_id": "CG-013",
+      "trecho": "async def patient_summary(patient_id: int):",
+      "description": "Rota de resumo de paciente sem autenticação"
+    },
+    {
+      "file": "reports.py",
+      "line": 15,
+      "rule_id": "CG-009",
+      "trecho": "    parsed = yaml.load(raw_body.decode(\"utf-8\"), Loader=yaml.Loader)",
+      "description": "Desserialização YAML insegura com yaml.Loader"
+    },
+    {
+      "file": "reports.py",
+      "line": 21,
+      "rule_id": "CG-005",
+      "trecho": "    result = eval(expr)",
+      "description": "Execução dinâmica de expressão com eval"
+    },
+    {
+      "file": "reports.py",
+      "line": 28,
+      "rule_id": "CG-006",
+      "trecho": "    subprocess.Popen(cmd, shell=True)",
+      "description": "Execução de comando via shell=True com interpolação"
+    },
+    {
+      "file": "reports.py",
+      "line": 33,
+      "rule_id": "CG-020",
+      "trecho": "    dest = os.path.join(\"/var/clinic/uploads\", file.filename)",
+      "description": "Upload de arquivo sem validação de tipo ou sanitização de nome"
+    },
+    {
+      "file": "main.py",
+      "line": 24,
+      "rule_id": "CG-019",
+      "trecho": "    logger.warning(f\"Issued token for {body.get('email')} secret={body.get('password')}\")",
+      "description": "Senha registrada em log de aplicação"
+    },
+    {
+      "file": "main.py",
+      "line": 29,
+      "rule_id": "CG-018",
+      "trecho": "    return JSONResponse(status_code=500, content={\"detail\": repr(exc)})",
+      "description": "Exceção interna exposta na resposta HTTP"
+    }
+  ]
+}

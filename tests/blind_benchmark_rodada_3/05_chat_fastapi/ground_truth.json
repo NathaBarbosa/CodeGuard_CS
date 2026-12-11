@@ -1,0 +1,61 @@
+{
+  "project_name": "Chat Corporativo FastAPI",
+  "expected_findings": [
+    {
+      "file": "requirements.txt",
+      "line": 1,
+      "rule_id": "CG-022",
+      "trecho": "fastapi==0.70.0",
+      "description": "Versão antiga do FastAPI"
+    },
+    {
+      "file": "config.py",
+      "line": 1,
+      "rule_id": "CG-001",
+      "trecho": "CHAT_BOT_SECRET = \"bot-secret-token-7711\"",
+      "description": "Segredo do bot hardcoded"
+    },
+    {
+      "file": "config.py",
+      "line": 2,
+      "rule_id": "CG-012",
+      "trecho": "ALLOW_ORIGINS = [\"*\"]",
+      "description": "CORS configurado com wildcard '*'"
+    },
+    {
+      "file": "rooms.py",
+      "line": 10,
+      "rule_id": "CG-013",
+      "trecho": "async def get_room_messages(room_id: int):",
+      "description": "Rota de mensagens da sala sem autenticação"
+    },
+    {
+      "file": "rooms.py",
+      "line": 15,
+      "rule_id": "CG-014",
+      "trecho": "    room = ROOMS.get(room_id)",
+      "description": "Acesso a notas da sala por ID sem verificar dono"
+    },
+    {
+      "file": "rooms.py",
+      "line": 22,
+      "rule_id": "CG-009",
+      "trecho": "    state = pickle.loads(raw)",
+      "description": "Desserialização insegura com pickle.loads"
+    },
+    {
+      "file": "rooms.py",
+      "line": 28,
+      "rule_id": "CG-015",
+      "trecho": "    target_url = payload[\"callback_url\"]",
+      "description": "Uso direto de callback_url da requisição sem validação"
+    },
+    {
+      "file": "rooms.py",
+      "line": 33,
+      "rule_id": "CG-020",
+      "trecho": "    save_path = \"/srv/chat/files/\" + file.filename",
+      "description": "Upload de anexo sem validação de extensão ou sanitização de nome"
+    }
+  ]
+}

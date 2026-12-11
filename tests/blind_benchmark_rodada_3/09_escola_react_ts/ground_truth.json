@@ -1,0 +1,40 @@
+{
+  "project_name": "Portal Escolar React TS",
+  "expected_findings": [
+    {
+      "file": "package.json",
+      "line": 6,
+      "rule_id": "CG-022",
+      "trecho": "    \"dompurify\": \"2.2.0\"",
+      "description": "Versão antiga do dompurify com bypass de XSS"
+    },
+    {
+      "file": "src/components/AnnouncementView.tsx",
+      "line": 4,
+      "rule_id": "CG-007",
+      "trecho": "  return <div dangerouslySetInnerHTML={{ __html: htmlContent }} />;",
+      "description": "Renderização via dangerouslySetInnerHTML sem sanitização"
+    },
+    {
+      "file": "src/utils/gradeCalculator.ts",
+      "line": 2,
+      "rule_id": "CG-005",
+      "trecho": "  const fn = new Function(\"score\", `return ${expression};`);",
+      "description": "Execução dinâmica de código via new Function"
+    },
+    {
+      "file": "src/services/sessionStorage.ts",
+      "line": 2,
+      "rule_id": "CG-016",
+      "trecho": "  document.cookie = `portal_token=${token}; path=/`;",
+      "description": "Cookie definido sem flag Secure"
+    },
+    {
+      "file": "src/pages/StudentPortal.tsx",
+      "line": 9,
+      "rule_id": "CG-015",
+      "trecho": "  window.location.href = redirectUrl;",
+      "description": "Uso direto de parâmetro da URL sem validação"
+    }
+  ]
+}

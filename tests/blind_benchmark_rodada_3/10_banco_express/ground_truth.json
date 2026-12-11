@@ -1,0 +1,75 @@
+{
+  "project_name": "Banco API Express",
+  "expected_findings": [
+    {
+      "file": "package.json",
+      "line": 5,
+      "rule_id": "CG-022",
+      "trecho": "    \"express\": \"4.16.0\",",
+      "description": "Versão antiga do Express"
+    },
+    {
+      "file": "package.json",
+      "line": 6,
+      "rule_id": "CG-022",
+      "trecho": "    \"jsonwebtoken\": \"8.5.1\"",
+      "description": "Versão antiga do jsonwebtoken"
+    },
+    {
+      "file": "secrets.js",
+      "line": 2,
+      "rule_id": "CG-001",
+      "trecho": "  swiftKey: \"SWIFT_LIVE_KEY_5544332211\",",
+      "description": "Chave SWIFT hardcoded"
+    },
+    {
+      "file": "secrets.js",
+      "line": 3,
+      "rule_id": "CG-008",
+      "trecho": "  debug: true",
+      "description": "Flag debug habilitada no código"
+    },
+    {
+      "file": "cryptoHelper.js",
+      "line": 4,
+      "rule_id": "CG-003",
+      "trecho": "  return crypto.createHash(\"sha1\").update(pin).digest(\"hex\");",
+      "description": "Hash de PIN usando SHA-1"
+    },
+    {
+      "file": "tlsClient.js",
+      "line": 5,
+      "rule_id": "CG-010",
+      "trecho": "  const agent = new https.Agent({ rejectUnauthorized: false });",
+      "description": "Verificação de certificado TLS desabilitada"
+    },
+    {
+      "file": "app.js",
+      "line": 9,
+      "rule_id": "CG-012",
+      "trecho": "  res.setHeader(\"Access-Control-Allow-Origin\", \"*\");",
+      "description": "Header Access-Control-Allow-Origin com '*'"
+    },
+    {
+      "file": "app.js",
+      "line": 15,
+      "rule_id": "CG-017",
+      "trecho": "  const decoded = jwt.decode(token);",
+      "description": "JWT decodificado sem verificação de assinatura"
+    },
+    {
+      "file": "app.js",
+      "line": 16,
+      "rule_id": "CG-016",
+      "trecho": "  res.cookie(\"bank_sess\", \"xyz\", { secure: false, httpOnly: false });",
+      "description": "Cookie de sessão sem Secure e HttpOnly"
+    },
+    {
+      "file": "app.js",
+      "line": 13,
+      "rule_id": "CG-021",
+      "trecho": "app.post(\"/pix/transfer\", (req, res) => {",
+      "description": "Endpoint de transferência sem proteção CSRF"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "project_name": "Banco Digital Flask",
+  "expected_findings": [
+    {
+      "file": "requirements.txt",
+      "line": 1,
+      "rule_id": "CG-022",
+      "trecho": "Flask==1.1.4",
+      "description": "Versão desatualizada do Flask"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 2,
+      "rule_id": "CG-022",
+      "trecho": "PyJWT==1.7.1",
+      "description": "Versão antiga do PyJWT"
+    },
+    {
+      "file": "bank_config.py",
+      "line": 1,
+      "rule_id": "CG-001",
+      "trecho": "BANK_GATEWAY_TOKEN = \"bk_live_secret_88442200\"",
+      "description": "Token de gateway bancário hardcoded"
+    },
+    {
+      "file": "bank_config.py",
+      "line": 2,
+      "rule_id": "CG-008",
+      "trecho": "DEBUG = True",
+      "description": "Modo debug habilitado no código"
+    },
+    {
+      "file": "ledger.py",
+      "line": 10,
+      "rule_id": "CG-014",
+      "trecho": "    cur = conn.execute(\"SELECT id, balance FROM accounts WHERE id = ?\", (acc_id,))",
+      "description": "Consulta de extrato por ID sem checar propriedade da conta"
+    },
+    {
+      "file": "ledger.py",
+      "line": 19,
+      "rule_id": "CG-004",
+      "trecho": "    sql = f\"INSERT INTO transfers (destination, amount) VALUES ('{dst}', {amt})\"",
+      "description": "Consulta SQL construída por f-string"
+    },
+    {
+      "file": "ledger.py",
+      "line": 26,
+      "rule_id": "CG-011",
+      "trecho": "    code = random.randint(100000, 999999)",
+      "description": "Geração de OTP usando random.randint"
+    },
+    {
+      "file": "auth.py",
+      "line": 6,
+      "rule_id": "CG-003",
+      "trecho": "    return hashlib.md5(pin.encode()).hexdigest()",
+      "description": "Hash de senha/PIN usando MD5"
+    },
+    {
+      "file": "auth.py",
+      "line": 9,
+      "rule_id": "CG-017",
+      "trecho": "    return jwt.decode(token, BANK_GATEWAY_TOKEN, verify=False)",
+      "description": "Decodificação de JWT com verify=False"
+    },
+    {
+      "file": "app.py",
+      "line": 12,
+      "rule_id": "CG-002",
+      "trecho": "    if body.get(\"password\") == \"admin123\":",
+      "description": "Comparação direta de senha em texto puro hardcoded"
+    },
+    {
+      "file": "app.py",
+      "line": 13,
+      "rule_id": "CG-019",
+      "trecho": "        log.info(\"Login admin with password \" + str(body.get(\"password\")))",
+      "description": "Senha registrada em log"
+    },
+    {
+      "file": "app.py",
+      "line": 19,
+      "rule_id": "CG-018",
+      "trecho": "    return jsonify({\"error\": repr(e)}), 500",
+      "description": "Exceção interna exposta na resposta HTTP"
+    }
+  ]
+}

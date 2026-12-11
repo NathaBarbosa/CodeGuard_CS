@@ -1,0 +1,96 @@
+{
+  "project_name": "Loja Virtual Express",
+  "expected_findings": [
+    {
+      "file": "package.json",
+      "line": 6,
+      "rule_id": "CG-022",
+      "trecho": "    \"jsonwebtoken\": \"8.5.1\",",
+      "description": "Versão antiga do jsonwebtoken com falhas conhecidas"
+    },
+    {
+      "file": "package.json",
+      "line": 7,
+      "rule_id": "CG-022",
+      "trecho": "    \"cors\": \"*\"",
+      "description": "Dependência cors sem versão fixada (*)"
+    },
+    {
+      "file": "config.js",
+      "line": 2,
+      "rule_id": "CG-001",
+      "trecho": "  paymentApiKey: \"pk_live_express_991122334455\",",
+      "description": "Chave de API hardcoded"
+    },
+    {
+      "file": "config.js",
+      "line": 3,
+      "rule_id": "CG-008",
+      "trecho": "  debugMode: true,",
+      "description": "Modo debug habilitado diretamente"
+    },
+    {
+      "file": "auth.js",
+      "line": 6,
+      "rule_id": "CG-003",
+      "trecho": "  return crypto.createHash(\"md5\").update(pwd).digest(\"hex\");",
+      "description": "Hash de senha usando MD5"
+    },
+    {
+      "file": "auth.js",
+      "line": 10,
+      "rule_id": "CG-017",
+      "trecho": "  return jwt.decode(token);",
+      "description": "Token JWT decodificado sem verificar assinatura"
+    },
+    {
+      "file": "routes/products.js",
+      "line": 6,
+      "rule_id": "CG-004",
+      "trecho": "  const sql = `SELECT * FROM products WHERE title LIKE '%${term}%'`;",
+      "description": "Consulta SQL montada por template string"
+    },
+    {
+      "file": "routes/products.js",
+      "line": 12,
+      "rule_id": "CG-007",
+      "trecho": "  res.send(`<div class=\"banner\">${banner}</div>`);",
+      "description": "HTML refletido sem sanitização"
+    },
+    {
+      "file": "routes/products.js",
+      "line": 17,
+      "rule_id": "CG-005",
+      "trecho": "  const value = eval(formula);",
+      "description": "Execução dinâmica com eval"
+    },
+    {
+      "file": "server.js",
+      "line": 8,
+      "rule_id": "CG-012",
+      "trecho": "app.use(cors({ origin: \"*\" }));",
+      "description": "Política de CORS permitindo qualquer origem (*)"
+    },
+    {
+      "file": "server.js",
+      "line": 11,
+      "rule_id": "CG-016",
+      "trecho": "  res.cookie(\"sid\", \"abc123session\", { httpOnly: false, secure: false });",
+      "description": "Cookie de sessão com httpOnly e secure desativados"
+    },
+    {
+      "file": "server.js",
+      "line": 18,
+      "rule_id": "CG-018",
+      "trecho": "  res.status(500).json({ error: err.stack });",
+      "description": "Stack trace exposto na resposta de erro"
+    },
+    {
+      "file": "server.js",
+      "line": 10,
+      "rule_id": "CG-021",
+      "trecho": "app.post(\"/session\", (req, res) => {",
+      "description": "Endpoint de sessão sem proteção CSRF"
+    }
+  ]
+}

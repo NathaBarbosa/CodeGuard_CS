@@ -130,9 +130,103 @@ Os 12 itens conferem com as linhas e com as regras. Dois pontos ficaram em abert
 
 O recall foi maior (91,7% contra 79,4%) e a precisão, menor (64,7% contra 92,8%). Os erros repetem padrões já vistos na rodada 1: CG-013 em rotas públicas e CG-019 com nomes de dado sensível que a regra não conhece. Com um projeto só, os números variam muito com cada acerto ou erro.
 
+## Rodada 3 (2026-12-11, commit `312990a`)
+
+12 projetos novos em `tests/blind_benchmark_rodada_3/`, que não foram usados para ajustar as regras: 6 em Python (Flask, FastAPI, Django), 5 em JavaScript/TypeScript (Express, Node puro, React) e 1 misto. O gabarito veio pronto, cobre as 22 regras (cada uma ao menos 3 vezes) e foi revisado antes da execução.
+
+```bash
+python -m codeguard.cli benchmark --samples-dir tests/blind_benchmark_rodada_3 --min-precision 0 --min-recall 0
+```
+
+| Métrica | Valor |
+|---|---|
+| Vulnerabilidades no gabarito | 125 |
+| Verdadeiros positivos (VP) | 80 |
+| Falsos positivos (FP) | 30 |
+| Falsos negativos (FN) | 45 |
+| Precisão | 72,7% |
+| Recall | 64,0% |
+| F1 | 68,1% |
+| Alertas nas versões corrigidas | 22 |
+
+### Por projeto
+
+| Projeto | VP | FP | FN | Alertas na versão corrigida |
+|---|---|---|---|---|
+| 01_loja_flask | 15 | 6 | 3 | 9 |
+| 02_clinica_fastapi | 11 | 9 | 3 | 3 |
+| 03_escola_django | 5 | 1 | 6 | 0 |
+| 04_banco_flask | 10 | 4 | 2 | 4 |
+| 05_chat_fastapi | 5 | 6 | 3 | 2 |
+| 06_delivery_django | 3 | 0 | 4 | 0 |
+| 07_loja_express | 9 | 1 | 4 | 0 |
+| 08_clinica_node | 5 | 0 | 4 | 0 |
+| 09_escola_react_ts | 2 | 0 | 3 | 1 |
+| 10_banco_express | 5 | 0 | 5 | 0 |
+| 11_delivery_node | 3 | 0 | 5 | 0 |
+| 12_chat_hibrido | 7 | 3 | 3 | 3 |
+
+### O que passou sem ser detectado (45), por regra
+
+| Regra | FN | Padrão que escapou |
+|---|---|---|
+| CG-022 | 11 | Versões vulneráveis fora da lista da regra (Django 3.2.x, Pillow 8.2.0, PyJWT 2.1.0, Werkzeug 2.0.1, fastapi 0.68/0.70, requests 2.24.0, express 4.16.0, jsonwebtoken 8.5.1, dompurify 2.2.0) |
+| CG-002 | 7 | Senhas em texto puro dentro de dicionário/objeto e comparação `USUARIOS[nome] == senha`; `self.password = password` no model |
+| CG-015 | 4 | Entrada guardada em variável ou passada direto para outra função; redirect com `window.location.href` |
+| CG-007 | 3 | HTML montado com f-string no Django; `res.send` com template literal (como na rodada 1) |
+| CG-008 | 3 | `DEBUG_MODE = True` e `debugMode: true` / `debug: true` em objeto de configuração JS |
+| CG-019 | 3 | Senha/PIN em log com f-string ou como argumento separado do `console.log` |
+| CG-020 | 3 | Nome do arquivo enviado usado no caminho com `os.path.join` ou concatenação; `request.FILES` no Django |
+| CG-001 | 2 | Nomes não reconhecidos como segredo (`BANK_GATEWAY_TOKEN`, `swiftKey`) |
+| CG-012 | 2 | `["*"]` guardado numa variável de configuração e usado em outro arquivo |
+| CG-013 | 2 | Views do Django sem decorador de login |
+| CG-021 | 2 | Rota `app.post` do Express sem middleware de CSRF |
+| CG-011 | 1 | `Math.floor(Math.random() * N)` |
+| CG-014 | 1 | Busca em dicionário por ID numa view do Django |
+| CG-016 | 1 | `document.cookie` sem `Secure` no front-end |
+
+### Alertas fora do gabarito (30 na versão vulnerável, 22 na corrigida)
+
+| Regra | Vulnerável | Corrigida | O que acontece |
+|---|---|---|---|
+| CG-013 | 20 | 12 | Rotas que o gabarito não marca como sem autenticação: autenticação feita à mão (JWT lido do cabeçalho), rotas públicas ou rotas cuja falha o gabarito atribui a outra regra. O gabarito marca só 4 |
+| CG-015 | 2 | 4 | Leitura do corpo/parâmetro em linha diferente da do gabarito, ou entrada já validada (`validate_search_term`) |
+| CG-014 | 1 | 3 | Na corrigida, a checagem de dono vem logo depois da busca (como na rodada 2) |
+| CG-005 | 0 | 1 | `eval` sobre AST com nós restritos e sem builtins |
+| CG-007 | 0 | 1 | `dangerouslySetInnerHTML` com HTML já sanitizado pelo DOMPurify |
+| CG-016 | 1 | 0 | `CSRF_COOKIE_HTTPONLY = False`, que é o padrão do Django e não é cookie de sessão |
+| CG-001, CG-011, CG-020, CG-022 | 6 | 1 | Casos da seção abaixo e alertas na linha vizinha à do gabarito |
+
+### Revisão do gabarito e do material
+
+Revisão feita antes da execução: os 125 itens conferem com as linhas (o `trecho` bate exatamente) e com as regras. Pontos de interpretação, mantidos: CG-015 para `window.location.href` (09), CG-016 para `document.cookie` (09), CG-021 para `app.post` sem middleware (07 e 10), e CG-022 com 18 itens (14% do total, peso grande na nota).
+
+Depois da execução, a conferência dos alertas mostrou falhas do próprio material em que a ferramenta estava certa. O gabarito **não** foi alterado (regra 2):
+
+- `02/security.py:5`: `SECRET_KEY = "clinic-jwt-secret"` fixo na versão vulnerável **e na corrigida**, fora do gabarito.
+- `07/config.js:4`: `jwtSecret` fixo na versão vulnerável, fora do gabarito.
+- `02/requirements.txt`: `uvicorn` e `python-jose` sem versão, fora do gabarito.
+- `05/rooms.py:11`: a sala é devolvida pelo ID sem checar o dono (IDOR); o gabarito marca só CG-013 nessa rota.
+
+Efeito da tolerância de 2 linhas: em arquivos de dependência, um alerta conta como acerto da dependência vizinha. Na linha exata, a ferramenta acertou 5 dos 18 CG-022, e não 7.
+
+### Comparação entre as rodadas
+
+| Métrica | Rodada 1 | Rodada 2 | Rodada 3 |
+|---|---|---|---|
+| Projetos | 12 | 1 | 12 |
+| Vulnerabilidades | 97 | 12 | 125 |
+| Precisão | 92,8% | 64,7% | 72,7% |
+| Recall | 79,4% | 91,7% | 64,0% |
+| F1 | 85,6% | 75,9% | 68,1% |
+| Alertas nas versões corrigidas | 6 | 6 | 22 |
+
+A rodada 3 é a mais representativa: é a maior, a mais variada e foi escrita só a partir do catálogo, sem acesso à implementação das regras. Os erros confirmam os padrões das rodadas anteriores (CG-013 sem reconhecer autenticação feita à mão, CG-014 sem ver a checagem de dono depois da busca, CG-019 e CG-001 dependentes do nome da variável) e mostram lacunas novas em CG-002, CG-022 e no código JavaScript.
+
 ## Limitações desta medição
 
 - Os projetos foram escritos a partir do catálogo do documento de escopo, e parte das regras já era conhecida. O gabarito foi fechado antes da execução, mas o teste não é 100% cego.
 - A rodada 2 tem um único projeto, só em Python, cobrindo 12 das 22 regras. Serve para comparar padrões de erro, não como medida geral.
+- Na rodada 3, o gabarito tem omissões confirmadas (seção da rodada 3), que contam como falso positivo para a ferramenta.
 - São projetos pequenos e didáticos. Os números não representam o desempenho em sistemas reais.
 - O cálculo aceita diferença de até 2 linhas entre o achado e o gabarito.

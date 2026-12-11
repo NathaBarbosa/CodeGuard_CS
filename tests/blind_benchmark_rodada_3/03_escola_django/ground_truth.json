@@ -1,0 +1,82 @@
+{
+  "project_name": "Escola Digital Django",
+  "expected_findings": [
+    {
+      "file": "requirements.txt",
+      "line": 1,
+      "rule_id": "CG-022",
+      "trecho": "Django==3.2.10",
+      "description": "Versão antiga do Django com vulnerabilidades conhecidas"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 2,
+      "rule_id": "CG-022",
+      "trecho": "Pillow==8.2.0",
+      "description": "Versão antiga do Pillow com falhas de segurança"
+    },
+    {
+      "file": "school_proj/settings.py",
+      "line": 1,
+      "rule_id": "CG-001",
+      "trecho": "SECRET_KEY = \"django-insecure-school-key-98765\"",
+      "description": "SECRET_KEY hardcoded no settings.py"
+    },
+    {
+      "file": "school_proj/settings.py",
+      "line": 2,
+      "rule_id": "CG-008",
+      "trecho": "DEBUG = True",
+      "description": "DEBUG habilitado diretamente em settings.py"
+    },
+    {
+      "file": "school_proj/settings.py",
+      "line": 3,
+      "rule_id": "CG-016",
+      "trecho": "SESSION_COOKIE_SECURE = False",
+      "description": "Cookie de sessão sem atributo Secure"
+    },
+    {
+      "file": "courses/views.py",
+      "line": 10,
+      "rule_id": "CG-013",
+      "trecho": "def student_grade(request, student_id):",
+      "description": "Rota de nota de aluno sem proteção de autenticação"
+    },
+    {
+      "file": "courses/views.py",
+      "line": 13,
+      "rule_id": "CG-021",
+      "trecho": "@csrf_exempt",
+      "description": "Proteção CSRF desabilitada com csrf_exempt"
+    },
+    {
+      "file": "courses/views.py",
+      "line": 16,
+      "rule_id": "CG-009",
+      "trecho": "    obj = pickle.loads(blob)",
+      "description": "Desserialização insegura com pickle.loads"
+    },
+    {
+      "file": "courses/views.py",
+      "line": 21,
+      "rule_id": "CG-007",
+      "trecho": "    html_out = f\"<h1>Bem-vindo, {name}</h1>\"",
+      "description": "HTML montado com interpolação de entrada sem escape"
+    },
+    {
+      "file": "courses/views.py",
+      "line": 26,
+      "rule_id": "CG-020",
+      "trecho": "    target = \"/var/school/submissions/\" + uploaded.name",
+      "description": "Upload de arquivo sem validação de tipo ou nome seguro"
+    },
+    {
+      "file": "courses/models.py",
+      "line": 4,
+      "rule_id": "CG-002",
+      "trecho": "        self.password = password",
+      "description": "Senha armazenada em texto puro no modelo"
+    }
+  ]
+}

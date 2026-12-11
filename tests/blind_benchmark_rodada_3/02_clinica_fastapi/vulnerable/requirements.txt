@@ -1,0 +1,4 @@
+fastapi>=0.65.0
+uvicorn
+PyYAML==5.3.1
+python-jose
