@@ -126,6 +126,46 @@ class TestUiFlow(unittest.TestCase):
         self.assertTrue(any("quebrado.py" in w.value for w in self.at.warning))
         self.assertEqual(len(self.at.success), 0)
 
+    def _panel_and_exports_visible(self) -> tuple[bool, bool]:
+        return (
+            any(m.label == "Score de Risco" for m in self.at.metric),
+            bool(self.at.get("download_button")),
+        )
+
+    def test_nothing_analyzed_shows_no_score_nor_exports(self) -> None:
+        """RF-23 (#55): sem arquivo analisado não há selo de score, totais nem relatório."""
+        cases = {
+            "só tipo não suportado": [("notas.txt", b"eval(x)")],
+            ".zip sem arquivo suportado": [("p.zip", _zip({"leia.txt": "oi", "foto.png": "x"}))],
+        }
+        for name, files in cases.items():
+            with self.subTest(caso=name):
+                self.setUp()
+                self._upload(*files)
+                self.assertEqual(self._panel_and_exports_visible(), (False, False))
+                warnings = "\n".join(w.value for w in self.at.warning)
+                self.assertIn("Nenhum arquivo suportado foi analisado", warnings)
+                self.assertEqual(len(self.at.success), 0)
+
+    def test_nothing_analyzed_because_of_errors_points_to_warnings(self) -> None:
+        """RF-11, RF-23 (#55): a falha aparece, sem score nem exportação."""
+        self._upload(("binario.py", b"\x00\x01eval(x)"))
+        self.assertEqual(self._panel_and_exports_visible(), (False, False))
+        warnings = "\n".join(w.value for w in self.at.warning)
+        self.assertIn("binario.py", warnings)
+        self.assertIn("Nenhum arquivo foi analisado (veja os avisos acima)", warnings)
+
+    def test_partial_failure_with_findings_warns_result_is_incomplete(self) -> None:
+        """RF-11 (#55): com falha em parte dos arquivos, o resultado é marcado como incompleto."""
+        self._upload(("quebrado.py", b"def f(:\n"), ("ruim.py", b"eval(x)\n"))
+        self.assertEqual(self._panel_and_exports_visible(), (True, True))
+        self.assertTrue(any(w.value.startswith("Análise incompleta") for w in self.at.warning))
+
+    def test_complete_analysis_has_no_incomplete_warning(self) -> None:
+        self._upload(("ruim.py", b"eval(x)\n"))
+        self.assertEqual(self._panel_and_exports_visible(), (True, True))
+        self.assertFalse(any(w.value.startswith("Análise incompleta") for w in self.at.warning))
+
     def test_demo_samples_run_with_one_click(self) -> None:
         """RF-06."""
         self.at.button(key="mode_btn_demo").click().run()
