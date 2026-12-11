@@ -190,7 +190,7 @@ class TestUiFlow(unittest.TestCase):
         code = "import hashlib\neval(x)\nh = hashlib.md5(senha.encode())\n"
         self._paste(code, "python")
         self.assertEqual({rule for rule, _, _ in self._rows()}, {"CG-003", "CG-005"})
-        next(s for s in self.at.selectbox if s.label.startswith("Severidade mínima")).set_value("critical").run()
+        next(s for s in self.at.selectbox if s.label.startswith("Mostrar a partir da severidade")).set_value("critical").run()        
         self._click("Analisar Trecho")
         self.assertEqual({rule for rule, _, _ in self._rows()}, {"CG-005"})
         self.at.checkbox(key="rule_toggle_CG-005").uncheck().run()
@@ -220,6 +220,12 @@ class TestUiFlow(unittest.TestCase):
         self.assertTrue(any("Revise e teste" in c.value for c in self.at.caption))
         next(c for c in self.at.checkbox if c.label.startswith("Usar API externa")).check().run()
         self.assertTrue(any("AVISO DE PRIVACIDADE" in w.value for w in self.at.warning))
+
+    def test_score_caption_explains_active_severity_filter(self) -> None:
+        self.at.sidebar.selectbox[0].select_index(3).run()  # "critical"
+        self._paste("eval(x)\n", "python")
+        captions = " ".join(c.value for c in self.at.caption)
+        self.assertIn("ou superior", captions)
 
     def _results_visible(self) -> bool:
         return any(m.label == "Score de Risco" for m in self.at.metric)
