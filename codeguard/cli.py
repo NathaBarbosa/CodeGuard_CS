@@ -10,7 +10,7 @@ from typing import Optional
 
 from codeguard.core.models import Rule, ScanConfig, Severity
 from codeguard.core.rule_loader import load_rules
-from codeguard.core.scanner import CodeGuardScanner
+from codeguard.core.scanner import CONFIG_FILENAMES, EXTENSION_LANGUAGE_MAP, CodeGuardScanner
 from codeguard.report.exporter import (
     export_html,
     export_json,
@@ -37,6 +37,17 @@ def _load_rules_or_none(rules_dir: Optional[str], include_disabled: bool = False
         return None
 
 
+# detect_language aceita qualquer requirements*.txt, não só os nomes de CONFIG_FILENAMES.
+_SUPPORTED_TYPES = ", ".join(
+    [
+        *sorted(EXTENSION_LANGUAGE_MAP),
+        ".zip",
+        *sorted(name for name in CONFIG_FILENAMES if not name.startswith("requirements")),
+        "requirements*.txt",
+    ]
+)
+
+
 def _format_console_report(result) -> str:
     s = result.to_dict()["summary"]
     lines = [
@@ -45,29 +56,55 @@ def _format_console_report(result) -> str:
         "=" * 72,
         f"Arquivos analisados : {s['scanned_files_count']} (ignorados/pulados: {s['skipped_files_count']})",
         f"Tempo de análise    : {s['duration_ms']} ms",
-        f"Score de Risco      : {s['risk_score']}/100 — {s['risk_level']}",
-        f"Total de Achados    : {s['total_findings']} "
-        f"[Crítica={s['by_severity']['critical']}, Alta={s['by_severity']['high']}, "
-        f"Média={s['by_severity']['medium']}, Baixa={s['by_severity']['low']}]",
-        f"Suprimidos (ignore) : {s['total_ignored']}",
-        "-" * 72,
     ]
 
-    if not result.findings:
-        lines.append("Nenhum padrão inseguro foi detectado pelas regras ativas.")
-    else:
-        for idx, f in enumerate(result.findings, start=1):
-            lines.extend(
-                [
-                    f"[{idx}] [{f.severity.label_pt.upper()}] {f.rule_id} - {f.rule_name}",
-                    f"    Local        : {f.file_path}:{f.line}:{f.column}",
-                    f"    Categoria    : {f.category} ({f.cwe})",
-                    f"    Trecho       : {f.snippet}",
-                    f"    Problema     : {f.description}",
-                    f"    Recomendação : {f.recommendation}",
-                    "",
-                ]
+    # Sem nenhum arquivo analisado não há resultado: score 0 e "nada detectado" passariam por código limpo.
+    if not result.scanned_files:
+        lines.extend(["-" * 72, "Nenhum arquivo foi analisado, então não há score nem achados para mostrar."])
+        if result.skipped_files and not result.errors:
+            lines.append(
+                f"Os {len(result.skipped_files)} arquivo(s) encontrados foram ignorados "
+                "(tipo não suportado ou pasta/padrão excluído)."
             )
+        if not result.errors:
+            lines.append(f"Tipos analisados: {_SUPPORTED_TYPES}.")
+    else:
+        if result.errors:
+            lines.append(
+                "ATENÇÃO             : análise incompleta (veja os avisos no fim); "
+                "o resultado cobre só o que foi analisado."
+            )
+        lines.extend(
+            [
+                f"Score de Risco      : {s['risk_score']}/100 — {s['risk_level']}",
+                f"Total de Achados    : {s['total_findings']} "
+                f"[Crítica={s['by_severity']['critical']}, Alta={s['by_severity']['high']}, "
+                f"Média={s['by_severity']['medium']}, Baixa={s['by_severity']['low']}]",
+                f"Suprimidos (ignore) : {s['total_ignored']}",
+                "-" * 72,
+            ]
+        )
+
+        if not result.findings and result.errors:
+            lines.append(
+                "Nenhum padrão inseguro foi detectado no que foi analisado, mas a análise não foi concluída "
+                "em todos os arquivos (veja os avisos abaixo), então não dá para afirmar que o código está limpo."
+            )
+        elif not result.findings:
+            lines.append("Nenhum padrão inseguro foi detectado pelas regras ativas.")
+        else:
+            for idx, f in enumerate(result.findings, start=1):
+                lines.extend(
+                    [
+                        f"[{idx}] [{f.severity.label_pt.upper()}] {f.rule_id} - {f.rule_name}",
+                        f"    Local        : {f.file_path}:{f.line}:{f.column}",
+                        f"    Categoria    : {f.category} ({f.cwe})",
+                        f"    Trecho       : {f.snippet}",
+                        f"    Problema     : {f.description}",
+                        f"    Recomendação : {f.recommendation}",
+                        "",
+                    ]
+                )
 
     if result.errors:
         lines.append("Avisos / Erros parciais durante a análise:")
