@@ -136,6 +136,8 @@ python -m codeguard.cli rules
 python -m codeguard.cli benchmark
 ```
 
+Troque `meu_projeto/` pelo caminho da pasta que você quer analisar. Os caminhos em `tests/samples/` são projetos de exemplo que já vêm com o CodeGuard.
+
 ### 6. Docker (opcional)
 
 > **Não é necessário para usar a interface nem a linha de comando.** Esta seção é para quem quer rodar o CodeGuard dentro de um container. Exige o Docker instalado, e os comandos abaixo usam a sintaxe do terminal do Linux/macOS.
