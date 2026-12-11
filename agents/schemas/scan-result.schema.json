@@ -13,6 +13,7 @@
     "findings",
     "ignored_findings",
     "errors",
+    "filters",
     "limitations_notice"
   ],
   "properties": {
@@ -44,12 +45,29 @@
       "type": "array",
       "items": { "$ref": "#/$defs/scanError" }
     },
+    "filters": {
+      "$ref": "#/$defs/filters"
+    },
     "limitations_notice": {
       "type": "string",
       "minLength": 1
     }
   },
   "$defs": {
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "min_severity", "min_severity_pt", "disabled_rules", "hidden_findings" ],
+      "properties": {
+        "min_severity": { "type": "string", "enum": [ "critical", "high", "medium", "low" ] },
+        "min_severity_pt": { "type": "string", "enum": [ "Crítica", "Alta", "Média", "Baixa" ] },
+        "disabled_rules": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^CG-[0-9]{3}$" }
+        },
+        "hidden_findings": { "type": "integer", "minimum": 0 }
+      }
+    },
     "summary": {
       "type": "object",
       "additionalProperties": false,

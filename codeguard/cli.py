@@ -114,6 +114,14 @@ def _format_console_report(result) -> str:
         for err in result.errors:
             lines.append(f"  - {err.file_path} [{err.error_type}]: {err.message}")
 
+    if result.has_filter():
+        disabled = ", ".join(result.disabled_rules) or "nenhuma"
+        lines.append(
+            f"Filtro: severidade mínima {result.min_severity.label_pt}; regras desligadas: {disabled}."
+        )
+        if result.hidden_findings:
+            lines.append(f"ATENÇÃO: {result.hidden_findings} achado(s) ficaram fora deste resultado por causa do filtro.")
+
     lines.extend(
         [
             "-" * 72,
