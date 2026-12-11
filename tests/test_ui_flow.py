@@ -94,6 +94,40 @@ class TestUiFlow(unittest.TestCase):
         self._upload(("grande.py", b"x = 1\n" * 200_000))
         self.assertTrue(any("grande.py" in w.value for w in self.at.warning))
 
+    def _ignored_warnings(self) -> list[str]:
+        return [w.value for w in self.at.warning if "arquivo ignorado" in w.value]
+
+    def test_unsupported_binary_and_archive_are_ignored_not_failed(self) -> None:
+        """RF-11 (#50): .7z, .rar e imagem vão para os ignorados, com os formatos aceitos."""
+        seven_zip = b"7z\xbc\xaf\x27\x1c\x00\x04" + bytes(range(256))
+        png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + bytes(64)
+        self._upload(("vulnerable.7z", seven_zip), ("projeto.rar", b"Rar!\x1a\x07\x00" + bytes(64)), ("foto.png", png))
+        ignored = self._ignored_warnings()
+        self.assertEqual(len(ignored), 3)
+        for name in ("vulnerable.7z", "projeto.rar"):
+            self.assertTrue(any(name in w and "Compacte o projeto como .zip" in w for w in ignored), name)
+        self.assertTrue(any("foto.png" in w and "São analisados" in w for w in ignored))
+        self.assertFalse(any(e.label.startswith("⚠️ Avisos / Falhas") for e in self.at.expander))
+        self.assertFalse(any("BinaryFile" in w.value for w in self.at.warning))
+        self.assertTrue(any("Nenhum arquivo suportado" in w.value for w in self.at.warning))
+
+    def test_supported_file_with_unsupported_archive_is_not_partial_failure(self) -> None:
+        """RF-11, RF-23 (#50): o .py é analisado por inteiro; o .7z só não é suportado."""
+        self._upload(("app.py", SAFE.read_bytes()), ("vulnerable.7z", b"7z\xbc\xaf\x27\x1c\x00\x04" + bytes(64)))
+        warnings = "\n".join(w.value for w in self.at.warning)
+        self.assertNotIn("não foi concluída", warnings)
+        self.assertIn("vulnerable.7z", warnings)
+        self.assertEqual(len(self.at.success), 1)
+
+    def test_broken_supported_files_are_still_failures(self) -> None:
+        """RF-11 (#50): .py binário e .zip corrompido continuam como falha da análise."""
+        self._upload(("binario.py", b"\x00\x01\x02eval(x)"), ("ruim.zip", b"isto nao e um zip"))
+        failures = "\n".join(w.value for w in self.at.warning)
+        self.assertIn("binario.py** (`BinaryFile`)", failures)
+        self.assertIn("ruim.zip** (`BadZipFile`)", failures)
+        self.assertEqual(self._ignored_warnings(), [])
+        self.assertEqual(len(self.at.success), 0)
+
     def test_paste_detects_language_and_shows_details(self) -> None:
         """RF-02, RF-04, RF-10, RF-14, RF-19, RF-24 a RF-27."""
         self._paste('import os\n\ndef f(host):\n    os.system("ping " + host)\n')
