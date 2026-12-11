@@ -11,3 +11,7 @@ showEmailPrompt = false
 [client]
 # Esconde o botão Deploy e as opções de desenvolvedor do menu.
 toolbarMode = "viewer"
+
+[browser]
+# Não envia estatísticas de uso ao Streamlit.
+gatherUsageStats = false
