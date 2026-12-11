@@ -119,7 +119,9 @@ python -m codeguard.cli rules
 python -m codeguard.cli benchmark
 ```
 
-### 6. Docker (backend)
+### 6. Docker (opcional)
+
+> **Não é necessário para usar a interface nem a linha de comando.** Esta seção é para quem quer rodar o CodeGuard dentro de um container. Exige o Docker instalado, e os comandos abaixo usam a sintaxe do terminal do Linux/macOS.
 
 A imagem Docker empacota apenas o backend/CLI. Ela não expõe portas nem inicia servidor HTTP: o frontend é uma aplicação Python separada e cuida da rede.
 
