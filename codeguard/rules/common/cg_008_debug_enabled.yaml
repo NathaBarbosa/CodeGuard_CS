@@ -8,10 +8,10 @@ phase: MVP
 engine: hybrid
 ast_check: debug_mode
 patterns:
-  - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\b[A-Za-z_$][A-Za-z0-9_$]*\.(?:set\s*\(\s*(?:["''`]env["''`]\s*,\s*["''`]development["''`]|["''`]debug["''`]\s*,\s*true)\s*\)|enable\s*\(\s*["''`]debug["''`]\s*\))'
-  - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\bprocess\.env(?:\.NODE_ENV|\[\s*["''`]NODE_ENV["''`]\s*\])\s*=(?!=)\s*["''`]development["''`]'
-  - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\bDEBUG\s*(?::|=(?!=))\s*true\b'
-  - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\b(?:dumpExceptions|showStack)\s*:\s*true\b'
+- '^(?>[^"''`\\]|\\.|"(?>\\.|[^"\\])*+"|''(?>\\.|[^''\\])*+''|`(?>\\.|[^`\\])*+`)*?(?<![A-Za-z0-9_$])[A-Za-z_$][A-Za-z0-9_$]*+\.(?:set\s*+\(\s*+(?:["''`]env["''`]\s*+,\s*+["''`]development["''`]|["''`]debug["''`]\s*+,\s*+true)\s*+\)|enable\s*+\(\s*+["''`]debug["''`]\s*+\))'
+- '^(?>[^"''`\\]|\\.|"(?>\\.|[^"\\])*+"|''(?>\\.|[^''\\])*+''|`(?>\\.|[^`\\])*+`)*?\bprocess\.env(?:\.NODE_ENV|\[\s*+["''`]NODE_ENV["''`]\s*+\])\s*+=(?!=)\s*+["''`]development["''`]'
+- '^(?>[^"''`\\]|\\.|"(?>\\.|[^"\\])*+"|''(?>\\.|[^''\\])*+''|`(?>\\.|[^`\\])*+`)*?\bDEBUG\s*+(?::|=(?!=))\s*+true\b'
+- '^(?>[^"''`\\]|\\.|"(?>\\.|[^"\\])*+"|''(?>\\.|[^''\\])*+''|`(?>\\.|[^`\\])*+`)*?\b(?:dumpExceptions|showStack)\s*+:\s*+true\b'
 description: >
   Executar a aplicação com modo debug ativo em ambientes expostos revela variáveis internas,
   stack traces detalhados e, no caso do Werkzeug/Flask, pode expor um console interativo de
