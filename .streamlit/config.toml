@@ -7,3 +7,7 @@ primaryColor = "#8b5cf6"
 [server]
 # Não pergunta o e-mail no terminal na primeira execução.
 showEmailPrompt = false
+
+[client]
+# Esconde o botão Deploy e as opções de desenvolvedor do menu.
+toolbarMode = "viewer"
