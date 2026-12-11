@@ -104,6 +104,9 @@
       gap: 1rem;
       margin-top: 0.75rem;
     }
+    .references { margin-top: 0.75rem; font-size: 0.9rem; }
+    .references ul { margin: 0.25rem 0 0 0; padding-left: 1.25rem; }
+    .references a { color: var(--low); word-break: break-all; }
     .notice {
       background: #eff6ff;
       border-left: 4px solid #2563eb;
@@ -186,6 +189,20 @@
             <strong>Exemplo seguro:</strong>
             <pre><code>{{ f.good_example }}</code></pre>
           </div>
+        </div>
+        {% endif %}
+        {% if f.references %}
+        <div class="references">
+          <strong>Referências para aprofundamento:</strong>
+          <ul>
+            {% for url in f.references %}
+            {% if url.startswith("https://") or url.startswith("http://") %}
+            <li><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></li>
+            {% else %}
+            <li>{{ url }}</li>
+            {% endif %}
+            {% endfor %}
+          </ul>
         </div>
         {% endif %}
       </div>

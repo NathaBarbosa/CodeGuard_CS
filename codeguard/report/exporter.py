@@ -55,6 +55,18 @@ def export_html(result: ScanResult) -> str:
     return _fallback_render_html(data, generated_at)
 
 
+def _is_web_link(url: str) -> bool:
+    """Só http(s) vira link: uma regra externa poderia trazer javascript: ou data: nas referências."""
+    return url.startswith(("https://", "http://"))
+
+
+def _html_reference(url: str) -> str:
+    escaped = html.escape(url, quote=True)
+    if _is_web_link(url):
+        return f'<a href="{escaped}" target="_blank" rel="noopener noreferrer">{escaped}</a>'
+    return escaped
+
+
 def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
     """Renderizador HTML seguro com escape completo (html.escape) caso Jinja2 não esteja instalado."""
     def esc(s: object) -> str:
@@ -95,6 +107,13 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
                     f'<div><strong>Exemplo seguro:</strong><pre><code>{esc(f.get("good_example", ""))}</code></pre></div>'
                     f"</div>"
                 )
+            refs_block = ""
+            if f.get("references"):
+                refs_block = (
+                    '<div class="references"><strong>Referências para aprofundamento:</strong><ul>'
+                    + "".join(f"<li>{_html_reference(url)}</li>" for url in f["references"])
+                    + "</ul></div>"
+                )
             cards.append(
                 f'<div class="finding">'
                 f'<div class="finding-header">'
@@ -108,6 +127,7 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
                 f'<pre><code>{esc(f["snippet"])}</code></pre>'
                 f'<p><strong>Recomendação de correção:</strong> {esc(f["recommendation"])}</p>'
                 f"{examples_block}"
+                f"{refs_block}"
                 f"</div>"
             )
         findings_html = "\n".join(cards)
@@ -153,6 +173,9 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
     .finding-loc {{ font-family:monospace; font-size:0.88rem; color:#475569; }}
     pre {{ background:#0f172a; color:#e2e8f0; padding:0.85rem 1rem; border-radius:8px; overflow-x:auto; font-size:0.86rem; }}
     .examples {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:1rem; margin-top:0.75rem; }}
+    .references {{ margin-top:0.75rem; font-size:0.9rem; }}
+    .references ul {{ margin:0.25rem 0 0 0; padding-left:1.25rem; }}
+    .references a {{ color:#2563eb; word-break:break-all; }}
     .notice {{ background:#eff6ff; border-left:4px solid #2563eb; padding:1rem 1.25rem; border-radius:6px; font-size:0.9rem; color:#1e3a8a; }}
   </style>
 </head>
@@ -209,9 +232,15 @@ def export_markdown(result: ScanResult) -> str:
                     f"- **Problema:** {f.description}",
                     f"- **Trecho:** {_md_code(f.snippet)}",
                     f"- **Recomendação:** {f.recommendation}",
-                    "",
                 ]
             )
+            for label, example in (("Exemplo inseguro", f.bad_example), ("Exemplo seguro", f.good_example)):
+                if example:
+                    lines.extend(["", f"**{label}:**", "", _md_code_block(example)])
+            if f.references:
+                lines.extend(["", "**Referências para aprofundamento:**", ""])
+                lines.extend(f"- {_md_reference(url)}" for url in f.references)
+            lines.append("")
     lines.extend(["---", f"> **Nota de limitações:** {data['limitations_notice']}"])
     return "\n".join(lines)
 
@@ -225,6 +254,23 @@ def _md_code(text: str) -> str:
     fence = "`" * (longest + 1)
     pad = " " if text.startswith("`") or text.endswith("`") else ""
     return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _md_code_block(text: str) -> str:
+    """Bloco de código Markdown com cerca maior que qualquer sequência de crases do texto."""
+    longest = run = 0
+    for ch in text:
+        run = run + 1 if ch == "`" else 0
+        longest = max(longest, run)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}\n{text.rstrip()}\n{fence}"
+
+
+def _md_reference(url: str) -> str:
+    """Link automático (<url>) para http(s) sem espaço nem < >; o resto vai como código."""
+    if _is_web_link(url) and not any(ch in url for ch in " <>\n"):
+        return f"<{url}>"
+    return _md_code(url)
 
 
 def export_sarif(result: ScanResult) -> str:
