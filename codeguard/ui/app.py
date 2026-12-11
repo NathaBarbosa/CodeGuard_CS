@@ -22,6 +22,7 @@ from codeguard.core.scanner import (
     CodeGuardScanner,
     detect_language,
     format_excluded_dirs,
+    is_unsupported_archive,
     parse_excluded_dirs,
 )
 from codeguard.report.exporter import (
@@ -246,10 +247,16 @@ def _render_findings_section(result: ScanResult, ai_enabled: bool, ai_external: 
     if ignored:
         with st.expander(f"⚠️ Arquivos ignorados ({len(ignored)})", expanded=True):
             for name in ignored:
-                st.warning(
-                    f"**{name}**: tipo não analisado, arquivo ignorado. São analisados .py, .js, .jsx, "
-                    ".ts, .tsx, requirements.txt, package.json e .zip."
-                )
+                if is_unsupported_archive(name):
+                    st.warning(
+                        f"**{name}**: formato compactado não suportado, arquivo ignorado. "
+                        "Compacte o projeto como .zip e envie de novo."
+                    )
+                else:
+                    st.warning(
+                        f"**{name}**: tipo não analisado, arquivo ignorado. São analisados .py, .js, .jsx, "
+                        ".ts, .tsx, requirements.txt, package.json e .zip."
+                    )
 
     top_level = set(ignored)
     skipped = [sf for sf in result.skipped_files if sf["file"] not in top_level]

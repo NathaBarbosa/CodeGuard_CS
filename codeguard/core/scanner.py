@@ -41,6 +41,23 @@ CONFIG_FILENAMES: set[str] = {
 }
 
 
+# Formatos compactados que não são lidos: só .zip é aceito (#50).
+ARCHIVE_EXTENSIONS: tuple[str, ...] = (".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".zst")
+UNSUPPORTED_ARCHIVE_REASON = "Formato compactado não suportado; compacte como .zip"
+UNSUPPORTED_TYPE_REASON = "Linguagem ou extensão não suportada"
+
+
+def is_unsupported_archive(filename: str) -> bool:
+    """True para .7z, .rar, .tar.gz etc., que o usuário deve recompactar como .zip."""
+    return filename.lower().endswith(ARCHIVE_EXTENSIONS)
+
+
+def _has_unsupported_extension(filename: str) -> bool:
+    """Extensão explícita que não é analisada (arquivos sem extensão seguem para a detecção por conteúdo)."""
+    _, ext = os.path.splitext(os.path.basename(filename))
+    return bool(ext) and detect_language(filename=filename, content="") is None
+
+
 def _strip_common_indent(code: str) -> tuple[str, str]:
     """
     Remove o recuo comum de um trecho colado, sem alterar a numeração das linhas.
@@ -293,6 +310,13 @@ class CodeGuardScanner:
         for filename, raw_bytes in files:
             if filename.lower().endswith(".zip"):
                 self._scan_zip_bytes(raw_bytes, filename, rules, result)
+                continue
+
+            # Tipo não suportado é ignorado, não é falha: vem antes das checagens de tamanho e de
+            # binário, que antes faziam um .7z aparecer como erro da análise (#50).
+            if _has_unsupported_extension(filename):
+                reason = UNSUPPORTED_ARCHIVE_REASON if is_unsupported_archive(filename) else UNSUPPORTED_TYPE_REASON
+                result.skipped_files.append({"file": filename, "reason": reason})
                 continue
 
             if self._file_limit_reached(result):

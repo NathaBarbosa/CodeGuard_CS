@@ -592,6 +592,35 @@ class TestBenchmarkAndSampleProjects(unittest.TestCase):
             ruim.write_bytes(cut)
             self.assertEqual(cli_main(["scan", str(ruim), "--fail-on-findings"]), 2)
 
+    def test_upload_unsupported_types_are_skipped_before_binary_and_size_checks(self) -> None:
+        """#50: formato não suportado é ignorado (com dica do .zip), não vira ScanError."""
+        big_7z = b"7z\xbc\xaf\x27\x1c" + b"\x00" * 2_000_000
+        res = CodeGuardScanner().scan_uploaded_files(
+            [
+                ("a.7z", big_7z),
+                ("b.tar.gz", b"\x1f\x8b\x08\x00" + bytes(32)),
+                ("c.PNG", b"\x89PNG\x00"),
+                ("notas.txt", b"eval(x)"),
+                ("ok.py", b"eval(x)\n"),
+            ]
+        )
+        self.assertEqual(res.errors, [])
+        self.assertEqual(res.scanned_files, ["ok.py"])
+        reasons = {sf["file"]: sf["reason"] for sf in res.skipped_files}
+        self.assertEqual(reasons["a.7z"], "Formato compactado não suportado; compacte como .zip")
+        self.assertEqual(reasons["b.tar.gz"], "Formato compactado não suportado; compacte como .zip")
+        self.assertEqual(reasons["c.PNG"], "Linguagem ou extensão não suportada")
+        self.assertEqual(reasons["notas.txt"], "Linguagem ou extensão não suportada")
+
+    def test_upload_supported_but_broken_files_are_still_errors(self) -> None:
+        res = CodeGuardScanner().scan_uploaded_files(
+            [("bin.py", b"\x00\x01eval(x)"), ("grande.js", b"x" * 1_100_000), ("Makefile", b"\x00\x00")]
+        )
+        self.assertEqual(
+            sorted((e.file_path, e.error_type) for e in res.errors),
+            [("Makefile", "BinaryFile"), ("bin.py", "BinaryFile"), ("grande.js", "FileTooLarge")],
+        )
+
     def test_zip_open_and_read_failures_become_scan_errors(self) -> None:
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:
