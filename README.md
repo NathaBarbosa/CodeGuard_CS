@@ -19,12 +19,21 @@ O **CodeGuard** analisa arquivos individuais, trechos colados, diretórios ou pa
 
 Para conferir, abra um terminal (no Windows, o **PowerShell**) e rode:
 
-```
+**Windows:**
+
+```powershell
 python --version
 git --version
 ```
 
-Os dois devem mostrar um número de versão.
+**Linux / macOS:**
+
+```bash
+python3 --version
+git --version
+```
+
+Os dois devem mostrar um número de versão. No Linux e no macOS, o comando do Python é `python3`. Depois de ativar o ambiente virtual (passo 2), `python` também funciona.
 
 ### 1. Baixar o projeto
 
@@ -175,6 +184,7 @@ python -m streamlit run codeguard/ui/app.py
 |---|---|
 | `a execução de scripts foi desabilitada neste sistema` | Rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` uma vez (passo 2) |
 | `python não é reconhecido...` ou abre a Microsoft Store | Reinstale o Python marcando **"Add python.exe to PATH"** |
+| `python: command not found` (Linux / macOS) | Use `python3` fora do ambiente virtual |
 | `git não é reconhecido...` | Instale o Git (pré-requisitos) e abra um terminal novo |
 | `... which is not on PATH` durante o `pip install` | O `(.venv)` não estava ativo: volte ao passo 2 |
 | `No module named streamlit` | Ative o `.venv` antes de abrir a interface |
