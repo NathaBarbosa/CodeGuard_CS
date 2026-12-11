@@ -102,11 +102,30 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
     )
 
     if not data["findings"]:
-        findings_html = (
-            '<p style="color:#16a34a;font-weight:600;">'
-            "Nenhum padrão inseguro conhecido pelas regras ativas foi encontrado nos arquivos analisados."
-            "</p>"
-        )
+        warn = '<p style="color:#9a3412;font-weight:600;">{}</p>'
+        if not summary["scanned_files_count"]:
+            findings_html = warn.format("Nenhum arquivo foi analisado, então este relatório não tem resultado.")
+            if summary["skipped_files_count"]:
+                findings_html += (
+                    f"<p>{summary['skipped_files_count']} arquivo(s) ignorado(s): "
+                    "tipo não suportado ou pasta/padrão excluído.</p>"
+                )
+        elif data["errors"]:
+            findings_html = warn.format(
+                "A análise não foi concluída em todos os arquivos, então não dá para afirmar que o código "
+                "está livre de padrões inseguros."
+            )
+        else:
+            findings_html = (
+                '<p style="color:#16a34a;font-weight:600;">'
+                "Nenhum padrão inseguro conhecido pelas regras ativas foi encontrado nos arquivos analisados."
+                "</p>"
+            )
+        if data["errors"]:
+            findings_html += "<p><strong>Falhas na análise:</strong></p><ul>" + "".join(
+                f'<li><code>{esc(err["file_path"])}</code> ({esc(err["error_type"])}): {esc(err["message"])}</li>'
+                for err in data["errors"]
+            ) + "</ul>"
     else:
         cards = []
         for f in data["findings"]:
@@ -186,7 +205,7 @@ def _fallback_render_html(data: dict[str, Any], generated_at: str) -> str:
       <p>Análise feita em {esc(generated_at)} • Arquivos analisados: {summary["scanned_files_count"]} • Tempo: {summary["duration_ms"]} ms</p>
     </header>
     <div class="grid">
-      <div class="metric-card"><div class="label">Score de Risco</div><div class="value">{summary["risk_score"]}/100</div><div>{esc(summary["risk_level"])}</div></div>
+      <div class="metric-card"><div class="label">Score de Risco</div><div class="value">{f'{summary["risk_score"]}/100' if summary["scanned_files_count"] else "—"}</div><div>{esc(summary["risk_level"])}</div></div>
       <div class="metric-card"><div class="label">Total de Achados</div><div class="value">{summary["total_findings"]}</div><div>Ignorados: {summary["total_ignored"]}</div></div>
       <div class="metric-card"><div class="label">Crítica / Alta</div><div class="value" style="color:#dc2626;">{by_sev["critical"]} / {by_sev["high"]}</div></div>
       <div class="metric-card"><div class="label">Média / Baixa</div><div class="value" style="color:#ca8a04;">{by_sev["medium"]} / {by_sev["low"]}</div></div>
@@ -222,7 +241,25 @@ def export_markdown(result: ScanResult) -> str:
         "",
     ]
     if not result.findings:
-        lines.append("_Nenhum padrão inseguro detectado pelas regras ativas._")
+        if not result.scanned_files:
+            lines.append("**Nenhum arquivo foi analisado, então este relatório não tem resultado.**")
+            if result.skipped_files:
+                lines.append(
+                    f"\n{len(result.skipped_files)} arquivo(s) ignorado(s): tipo não suportado ou pasta/padrão excluído."
+                )
+        elif result.errors:
+            lines.append(
+                "**A análise não foi concluída em todos os arquivos, então não dá para afirmar que o código "
+                "está livre de padrões inseguros.**"
+            )
+        else:
+            lines.append("_Nenhum padrão inseguro detectado pelas regras ativas._")
+        if result.errors:
+            lines.extend(["", "**Falhas na análise:**", ""])
+            lines.extend(
+                f"- {_md_code(err.file_path)} ({err.error_type}): {err.message}" for err in result.errors
+            )
+        lines.append("")
     else:
         for idx, f in enumerate(result.findings, start=1):
             lines.extend(

@@ -200,6 +200,10 @@ class ScanConfig:
     max_zip_uncompressed_bytes: int = 10_485_760  # 10 MB descompactados (anti-ZipBomb)
 
 
+# Nível mostrado quando nenhum arquivo foi analisado: score 0 "Baixo" passaria por código limpo.
+NO_FILES_RISK_LEVEL = "Sem resultado: nenhum arquivo analisado"
+
+
 def calculate_risk_score(findings: list[Finding]) -> tuple[int, str]:
     """
     Calcula a pontuação de risco (0 a 100) e o nível qualitativo do projeto (RF-30).
@@ -258,6 +262,8 @@ class ScanResult:
             key=lambda f: (-f.severity.rank, f.file_path.lower(), f.line, f.rule_id)
         )
         self.risk_score, self.risk_level = calculate_risk_score(self.findings)
+        if not self.scanned_files and not self.findings:
+            self.risk_level = NO_FILES_RISK_LEVEL
         return self
 
     def summary_by_severity(self) -> dict[str, int]:

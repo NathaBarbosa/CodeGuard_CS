@@ -258,6 +258,7 @@ Metodos:
 
 | Faixa | Nivel |
 |---|---|
+| nenhum arquivo analisado (`finalize()` sem `scanned_files` nem findings) | `Sem resultado: nenhum arquivo analisado` |
 | sem findings | `Baixo (Nenhum padrão detectado)` |
 | 1–24 | `Baixo` |
 | 25–49 | `Moderado` |
