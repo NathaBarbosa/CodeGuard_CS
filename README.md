@@ -321,7 +321,7 @@ O somatório é limitado ao teto de 100 e classificado em: **Baixo** (0–24), *
 
 ```
 # Com unittest (biblioteca padrão):
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 
 # Ou com pytest:
 pytest -v
