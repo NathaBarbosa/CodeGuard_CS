@@ -3,3 +3,7 @@ primaryColor = "#5b21b6"
 
 [theme.dark]
 primaryColor = "#8b5cf6"
+
+[server]
+# Não pergunta o e-mail no terminal na primeira execução.
+showEmailPrompt = false

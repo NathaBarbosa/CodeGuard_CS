@@ -84,7 +84,6 @@ Ainda na pasta `CodeGuard_CS`, com o `(.venv)` aparecendo:
 python -m streamlit run codeguard/ui/app.py
 ```
 
-- **Na primeira vez**, o Streamlit pergunta um e-mail (`Email:`). É opcional: **aperte Enter** para pular.
 - O navegador abre sozinho. Se não abrir, acesse o endereço que aparece no terminal (`http://localhost:8501`).
 - Para **encerrar**, volte ao terminal e aperte `Ctrl+C`.
 
@@ -179,7 +178,6 @@ python -m streamlit run codeguard/ui/app.py
 | `git não é reconhecido...` | Instale o Git (pré-requisitos) e abra um terminal novo |
 | `... which is not on PATH` durante o `pip install` | O `(.venv)` não estava ativo: volte ao passo 2 |
 | `No module named streamlit` | Ative o `.venv` antes de abrir a interface |
-| O terminal parou em `Email:` | Aperte Enter |
 
 ### Para desenvolvedores (opcional)
 
