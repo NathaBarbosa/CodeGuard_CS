@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import tempfile
 import time
 import unittest
+from pathlib import Path
 
+from codeguard.cli import main as cli_main
 from codeguard.core.models import ScanConfig, ScanResult
 from codeguard.core.rule_loader import load_rules
 from codeguard.core.scanner import CodeGuardScanner
@@ -166,6 +171,46 @@ class TestContextAndIgnoredFindingsAreMasked(unittest.TestCase):
         exported = json.loads(export_json(result))["findings"][0]
         self.assertEqual(exported["snippet"], 'if usuario_db["senha"] == senha_recebida:')
         self.assertIn('print("acesso liberado")', exported["context_after"][0])
+
+
+class TestCliTextOutputDoesNotLeakSecrets(unittest.TestCase):
+    """A saída de texto da CLI (formato padrão) também vai para logs de CI (#54)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.target = Path(self.tmp.name) / "app.py"
+        self.target.write_text(
+            f'API_KEY = "{SECRET}"\nDB_URL = "postgres://admin:{OTHER_SECRET}@db/app"\n',
+            encoding="utf-8",
+        )
+
+    def _run(self, *extra: str) -> str:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli_main(["scan", str(self.target), *extra])
+        return out.getvalue()
+
+    def test_terminal_output_masks_secret(self) -> None:
+        for args in ((), ("--format", "text")):
+            with self.subTest(args=args):
+                output = self._run(*args)
+                self.assertNotIn(SECRET_TAIL, output)
+                self.assertNotIn(OTHER_SECRET, output)
+                self.assertIn('API_KEY = "sk-9****"', output)
+
+    def test_text_file_output_masks_secret(self) -> None:
+        report = Path(self.tmp.name) / "relatorio.txt"
+        self._run("--format", "text", "-o", str(report))
+        content = report.read_text(encoding="utf-8")
+        self.assertNotIn(SECRET_TAIL, content)
+        self.assertNotIn(OTHER_SECRET, content)
+        self.assertIn("sk-9****", content)
+
+    def test_finding_is_still_locatable(self) -> None:
+        output = self._run()
+        self.assertIn("CG-001", output)
+        self.assertIn("app.py:1:", output)
 
 
 if __name__ == "__main__":
