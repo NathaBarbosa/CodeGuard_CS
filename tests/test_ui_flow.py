@@ -11,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 
 from codeguard.core.rule_loader import load_rules
 from codeguard.core.scanner import CodeGuardScanner
+from codeguard.ui.app import AI_ASSISTANCE_AVAILABLE
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "codeguard" / "ui" / "app.py"
@@ -207,6 +208,7 @@ class TestUiFlow(unittest.TestCase):
         self.assertEqual(len(listed()), 1)
         self.assertIn("CG-004", listed()[0])
 
+    @unittest.skipUnless(AI_ASSISTANCE_AVAILABLE, "Apoio por IA desativado temporariamente")
     def test_ai_is_off_by_default_and_warns_before_external_use(self) -> None:
         """RF-36, RF-37, RNF-05."""
         self._paste("eval(x)\n", "python")
@@ -256,6 +258,15 @@ class TestUiFlow(unittest.TestCase):
         example = next(s for s in self.at.selectbox if s.label.startswith("Escolha um exemplo"))
         example.select_index(1).run()
         self.assertFalse(self._results_visible())
+    def test_ai_section_is_hidden_while_unavailable(self) -> None:
+        if AI_ASSISTANCE_AVAILABLE:
+            self.skipTest("Apoio por IA está ativo")
+        self._paste("eval(x)\n", "python")
+        ai_checkboxes = [c for c in self.at.checkbox if c.label.startswith("Habilitar explicação")]
+        self.assertFalse(ai_checkboxes)
+        ai_label = "🤖 Gerar Explicação Didática e Sugestão Assistida"
+        self.assertNotIn(ai_label, [b.label for b in self.at.button])
+
 
 if __name__ == "__main__":
     unittest.main()

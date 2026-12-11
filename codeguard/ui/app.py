@@ -152,6 +152,10 @@ MODE_UPLOAD = "Upload de Arquivo(s) ou Projeto (.zip)"
 MODE_PASTE = "Colar Trecho de Código"
 MODE_DEMO = "Carregar Exemplo de Demonstração (1 clique)"
 
+# Apoio por IA temporariamente desativado (recurso inutilizável no momento).
+# Para reativar, troque para True.
+AI_ASSISTANCE_AVAILABLE = False
+
 
 def _set_input_mode(mode: str) -> None:
     st.session_state["input_mode"] = mode
@@ -615,20 +619,22 @@ def main() -> None:
             value=format_excluded_dirs(ScanConfig().excluded_dirs),
         )
 
-        st.divider()
-        st.subheader("🤖 Apoio por IA (Opcional)")
-        ai_enabled = st.checkbox("Habilitar explicação/sugestão assistida", value=False)
+        ai_enabled = False
         ai_external = False
         ai_key = ""
-        if ai_enabled:
-            st.caption(
-                "A detecção permanece **100% baseada em regras**. A camada assistida apenas explica "
-                "achados já identificados."
-            )
-            ai_external = st.checkbox("Usar API externa compatível com OpenAI", value=False)
-            if ai_external:
-                st.warning(PRIVACY_NOTICE)
-                ai_key = st.text_input("OPENAI_API_KEY", type="password")
+        if AI_ASSISTANCE_AVAILABLE:
+            st.divider()
+            st.subheader("🤖 Apoio por IA (Opcional)")
+            ai_enabled = st.checkbox("Habilitar explicação/sugestão assistida", value=False)
+            if ai_enabled:
+                st.caption(
+                    "A detecção permanece **100% baseada em regras**. A camada assistida apenas explica "
+                    "achados já identificados."
+                )
+                ai_external = st.checkbox("Usar API externa compatível com OpenAI", value=False)
+                if ai_external:
+                    st.warning(PRIVACY_NOTICE)
+                    ai_key = st.text_input("OPENAI_API_KEY", type="password")
 
     config = ScanConfig(
         min_severity=Severity.from_str(min_sev_str),
@@ -699,7 +705,12 @@ def main() -> None:
             snippet_text = st.text_area(
                 "Cole o trecho de código abaixo:",
                 height=240,
-                placeholder='Ex.: API_KEY = "sk-1234567890abcdef"',
+                placeholder=(
+                    "Ex.:\n"
+                    "import os\n\n"
+                    "def diagnostico(host):\n"
+                    '    os.system(f"ping -c 1 {host}")'
+                ),
             )
             current_input = ("paste", lang_choice, snippet_text)
             if st.button("Analisar Trecho", type="primary"):
