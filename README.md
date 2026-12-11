@@ -199,30 +199,41 @@ codeguard/
     regex_engine.py     # Motor por expressões regulares + supressão codeguard:ignore
     ast_engine.py       # Motor estrutural por AST para Python (rotas, IDOR, input, exceções, upload)
     scanner.py          # Orquestração, detecção de linguagem, limites e defesas anti-ZipSlip
+    source_utils.py     # Utilitários de código-fonte (mascaramento de comentários)
   rules/
     common/*.yaml       # Regras compartilhadas Python + JavaScript
     python/*.yaml       # Regras específicas Python (AST e desserialização)
-    javascript/         # Regras exclusivas JS/Node
+    javascript/         # Reservada para regras exclusivas JS/Node (vazia por enquanto; ver README da pasta)
     config/*.yaml       # Regras para manifestos de dependências (CG-022)
   report/
     exporter.py         # Exportadores JSON, HTML, Markdown e SARIF
     metrics.py          # Cálculo de precisão, recall e F1 contra ground_truth.json
+    redaction.py        # Mascaramento de segredos antes da exportação
     templates/          # Template Jinja2 do relatório HTML
   ui/
     app.py              # Aplicação web em Streamlit
   cli.py                # Interface de linha de comando
 tests/
   samples/              # 3 projetos (Flask, Express, Misto) com versão vulnerável, segura e gabarito
-  blind_benchmark/      # 12 projetos do benchmark cego, fora do CI (ver docs/benchmark_cego.md)
+  blind_benchmark/      # 12 projetos do benchmark cego, fora do quality gate do CI (ver docs/benchmark_cego.md)
   test_rules.py         # Testes positivo + negativo para cada regra (CG-001 a CG-022)
   test_scanner_and_sec.py  # Testes de integração, segurança da ferramenta, CLI e relatórios
   test_contract_schemas.py # Contrato dos models contra agents/schemas/*.json
-auditoria/              # Corpus de regressão e auditoria de exemplo
+  test_corpus_regression.py # Regressão do corpus de casos por regra (tests/corpus/)
+  test_loader_new_rule.py  # Contrato das regras e regra nova por YAML (usa o exemplo CG-023 deste README)
+  test_report_redaction.py # Segredos mascarados nos relatórios exportados
+  test_ui_flow.py       # Fluxos da interface web (upload, trecho, filtros, catálogo)
+  test_ui_helpers.py    # Funções auxiliares da interface
+  test_config_and_ia.py # Configuração da análise, helpers da interface e módulo opcional
+  test_blind_benchmark.py  # Integridade do benchmark cego: estrutura, gabaritos e cobertura das regras
+  corpus/               # Casos de regressão por regra
+auditoria/              # Arquivo .patch histórico (correção de nomes repetidos no upload)
 docs/
   architecture_and_decisions.md
   benchmark_report.md
   benchmark_cego.md
   demo_script.md
+  validacao_qa.md       # Registro da validação de QA (RF e RNF)
 agents/                 # Contrato para agentes (models, schemas, padrões, checklist)
 AGENTS.md               # Ponto de entrada para agentes
 Dockerfile              # Imagem multi-stage do backend (sem portas HTTP)
