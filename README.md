@@ -427,49 +427,26 @@ docker run --rm codeguard-backend python -m codeguard rules
 - Actions: https://github.com/NathaBarbosa/CodeGuard_CS/actions/workflows/ci.yml
 - Imagem: https://github.com/NathaBarbosa/CodeGuard_CS/pkgs/container/codeguard_cs
 
----
-
-## Critérios de Aceite Globais
-
-- [ ] Todas as funcionalidades Must implementadas e demonstráveis
-- [ ] Cada regra ativa tem descrição, recomendação, severidade e categoria
-- [ ] Cada regra tem teste com caso que dispara e caso que não dispara
-- [ ] Projeto vulnerável de demonstração gera os achados esperados
-- [ ] Versão corrigida do mesmo projeto não gera alertas indevidos
-- [ ] A ferramenta nunca executa o código analisado
-- [ ] Limitações da ferramenta estão declaradas na interface e na documentação
-
----
-
-## Rastreabilidade com o Enunciado
-
-| Exigência do enunciado                                   | Funcionalidades que atendem                                      |
-| -------------------------------------------------------- | ---------------------------------------------------------------- |
-| Leitura ou upload de código                              | RF-01, RF-02, RF-03                                              |
-| Identificação de padrões inseguros por regras simples    | RF-07, RF-12                                                     |
-| Exibição dos achados                                     | RF-18, RF-19, RF-20                                              |
-| Descrição do problema                                    | RF-24                                                            |
-| Recomendação de correção                                 | RF-25, RF-26                                                     |
-| Associar achado a categorias de risco                    | RF-14                                                            |
-| Registrar e exibir achados                               | RF-10, RF-18, RF-28                                              |
-| Ferramenta simples, explicável, baseada em regras claras | RF-13, RNF-01, RNF-02                                            |
-| Mobilizar ao menos duas disciplinas do módulo            | RF-12 e RF-14 (Código Seguro e Web/Móveis), RNF-04 (Secure SDLC) |
-
----
+--- 
 
 ## Registro de Decisões
 
-| Ponto                          | Decisão                                                                                | Motivo                                                                                                                                    | Data | Quem decidiu |
-| ------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------ |
-| 8.1 Linguagens                 | Python + JavaScript                                                                    | Cobre backend e web, mostra extensibilidade sem duplicar esforço                                                                          |      |              |
-| 8.2 Tamanho do catálogo        | 22 regras (CG-001 a CG-022)                                                            | Cobertura integral do OWASP Top 10 mantendo testes positivos/negativos para 100% das regras                                               |      |              |
-| 8.3 Regras por texto/estrutura | Híbrido: Regex para padrões gerais + AST para Python estruturais                       | Detecta falhas impossíveis por busca textual simples (rotas sem proteção, IDOR, upload sem sanitização)                                   |      |              |
-| 8.4 Interface                  | Interface web como principal + CLI completa                                            | A web facilita uso didático e demonstração visual; a CLI viabiliza automação local, testes e benchmark reprodutível                       |      |              |
-| 8.5 Histórico de análises      | Sem persistência de código analisado em banco de dados                                 | Preserva privacidade por padrão e mantém a ferramenta leve e sem necessidade de cadastro                                                  |      |              |
-| 8.7 Severidade                 | Fixa por regra (critical, high, medium, low) com pesos transparentes                   | Previsível, auditável e fácil de justificar tecnicamente durante revisões                                                                 |      |              |
-| 8.8 Medição de qualidade       | Benchmark automatizado com 3 projetos vulneráveis + gabarito JSON + versões corrigidas | Permite reportar precisão, recall e F1-Score e comprovar zero alertas nas versões corrigidas                                              |      |              |
+| Ponto                          | Decisão                                                                                | Motivo                                                                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 8.1 Linguagens                 | Python + JavaScript                                                                    | Cobre backend e web, mostra extensibilidade sem duplicar esforço                                                                          |
+| 8.2 Tamanho do catálogo        | 22 regras (CG-001 a CG-022)                                                            | Cobertura integral do OWASP Top 10 mantendo testes positivos/negativos para 100% das regras                                               |
+| 8.3 Regras por texto/estrutura | Híbrido: Regex para padrões gerais + AST para Python estruturais                       | Detecta falhas impossíveis por busca textual simples (rotas sem proteção, IDOR, upload sem sanitização)                                   |
+| 8.4 Interface                  | Interface web como principal + CLI completa                                            | A web facilita uso didático e demonstração visual; a CLI viabiliza automação local, testes e benchmark reprodutível                       |
+| 8.5 Histórico de análises      | Sem persistência de código analisado em banco de dados                                 | Preserva privacidade por padrão e mantém a ferramenta leve e sem necessidade de cadastro                                                  |
+| 8.7 Severidade                 | Fixa por regra (critical, high, medium, low) com pesos transparentes                   | Previsível, auditável e fácil de justificar tecnicamente durante revisões                                                                 |
+| 8.8 Medição de qualidade       | Benchmark automatizado com 3 projetos vulneráveis + gabarito JSON + versões corrigidas | Permite reportar precisão, recall e F1-Score e comprovar zero alertas nas versões corrigidas                                               |
 
 ---
+## Fluxo Documentado Com Mais Detalhes
+[Abrir documentação](<Equipe_HNTYY_CODEGUARD — DOCUMENTAÇÃO DA INTERFACE.pdf>)
+
+---
+
 
 ## Autores
 
