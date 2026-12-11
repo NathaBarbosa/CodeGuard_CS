@@ -18,6 +18,7 @@ from codeguard.report.exporter import (
     export_sarif,
 )
 from codeguard.report.metrics import evaluate_against_ground_truth
+from codeguard.report.redaction import redact_result
 
 
 def _ensure_utf8_stdout() -> None:
@@ -38,6 +39,8 @@ def _load_rules_or_none(rules_dir: Optional[str], include_disabled: bool = False
 
 
 def _format_console_report(result) -> str:
+    # A saída de texto também vai para logs de CI: mascara segredos como os demais formatos.
+    result = redact_result(result)
     s = result.to_dict()["summary"]
     lines = [
         "=" * 72,
