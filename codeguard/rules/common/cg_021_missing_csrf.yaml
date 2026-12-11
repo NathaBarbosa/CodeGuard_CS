@@ -11,7 +11,7 @@ patterns:
   - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\bignored?Methods\s*:\s*\[[^\]]*["''`](?i:POST|PUT|DELETE|PATCH)["''`]'
   - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\b(?:csrf|csrfProtection)\s*:\s*false\b'
   - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\bcsrf\s*:\s*\{[^}]*\benabled\s*:\s*false\b'
-  - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?\b[A-Za-z_$][A-Za-z0-9_$]*\.disable\s*\(\s*["''`]csrf["''`]\s*\)'
+  - '^(?:[^"''`\\]|\\.|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*''|`(?:\\.|[^`\\])*`)*?(?<![A-Za-z0-9_$])[A-Za-z_$][A-Za-z0-9_$]*+\.disable\s*\(\s*["''`]csrf["''`]\s*\)'
 description: >
   Desabilitar a verificação de token CSRF permite que sites maliciosos disparem requisições
   autenticadas em nome da vítima sem o consentimento dela quando a sessão usa cookies. Em Python
