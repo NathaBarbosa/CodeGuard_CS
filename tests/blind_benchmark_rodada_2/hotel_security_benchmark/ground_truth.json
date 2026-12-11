@@ -1,0 +1,89 @@
+{
+  "project_name": "Reserva de Hotel em Flask",
+  "expected_findings": [
+    {
+      "file": "auth.py",
+      "line": 6,
+      "rule_id": "CG-001",
+      "trecho": "TOKEN_SECRET = \"hotel-dev-signing-key-9821\"",
+      "description": "Chave secreta de assinatura de token codificada diretamente no código-fonte."
+    },
+    {
+      "file": "auth.py",
+      "line": 9,
+      "rule_id": "CG-003",
+      "trecho": "    digest = hashlib.md5(raw_password.encode(\"utf-8\")).hexdigest()",
+      "description": "Uso de MD5 para derivar hash de senha, algoritmo criptograficamente quebrado e rápido demais para senhas."
+    },
+    {
+      "file": "auth.py",
+      "line": 13,
+      "rule_id": "CG-011",
+      "trecho": "    code = str(random.randint(100000, 999999))",
+      "description": "Uso do módulo random não criptográfico para gerar código de recuperação de senha."
+    },
+    {
+      "file": "auth.py",
+      "line": 25,
+      "rule_id": "CG-017",
+      "trecho": "    data = jwt.decode(token, options={\"verify_signature\": False})",
+      "description": "Decodificação de JWT com verificação de assinatura desabilitada."
+    },
+    {
+      "file": "app.py",
+      "line": 29,
+      "rule_id": "CG-012",
+      "trecho": "    resp.headers[\"Access-Control-Allow-Origin\"] = \"*\"",
+      "description": "Configuração de CORS permitindo qualquer origem via curinga '*'."
+    },
+    {
+      "file": "app.py",
+      "line": 40,
+      "rule_id": "CG-004",
+      "trecho": "    conn.execute(f\"INSERT INTO guests (username, password_hash, role) VALUES ('{username}', '{pw_hash}', 'guest')\")",
+      "description": "Montagem de instrução SQL com f-string interpolando entrada controlada pelo usuário."
+    },
+    {
+      "file": "app.py",
+      "line": 59,
+      "rule_id": "CG-016",
+      "trecho": "        resp.set_cookie(\"session_token\", token)",
+      "description": "Definição de cookie de sessão sem as flags HttpOnly e Secure."
+    },
+    {
+      "file": "app.py",
+      "line": 76,
+      "rule_id": "CG-014",
+      "trecho": "    item = RESERVATIONS.get(res_id)",
+      "description": "Busca de reserva por ID sem verificar se o usuário autenticado é o hóspede dono da reserva ou gerente (IDOR)."
+    },
+    {
+      "file": "app.py",
+      "line": 84,
+      "rule_id": "CG-010",
+      "trecho": "    r = requests.get(endpoint, verify=False, timeout=5)",
+      "description": "Requisição HTTP externa com verificação de certificado TLS desabilitada (verify=False)."
+    },
+    {
+      "file": "app.py",
+      "line": 91,
+      "rule_id": "CG-019",
+      "trecho": "    app.logger.info(f\"Password reset requested for {email} with code {code}\")",
+      "description": "Registro em log de token/código sensível de redefinição de senha associado ao e-mail do usuário."
+    },
+    {
+      "file": "app.py",
+      "line": 96,
+      "rule_id": "CG-018",
+      "trecho": "    return jsonify({\"error\": str(exc)}), 500",
+      "description": "Exposição de detalhes internos da exceção na resposta HTTP de erro."
+    },
+    {
+      "file": "app.py",
+      "line": 100,
+      "rule_id": "CG-008",
+      "trecho": "    app.run(host=\"0.0.0.0\", port=5000, debug=True)",
+      "description": "Execução da aplicação Flask com modo debug ativo."
+    }
+  ]
+}
