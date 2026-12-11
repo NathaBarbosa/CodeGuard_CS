@@ -89,6 +89,7 @@ classDiagram
         +duration_ms
         +risk_score
         +risk_level
+        +analyzed_at
         +finalize()
         +summary_by_severity()
         +summary_by_category()
@@ -237,6 +238,10 @@ Configuracao de execucao (nao e serializada em `ScanResult.to_dict()`).
 | `duration_ms` | `float` | `0.0` |
 | `risk_score` | `int` | `0` |
 | `risk_level` | `str` | `"Baixo (Nenhum padrão detectado)"` |
+| `analyzed_at` | `str` | inicio da analise (criacao do objeto), ISO 8601 com o fuso da maquina, ex. `2026-12-11T01:30:00-03:00` |
+
+Os relatorios (HTML, JSON, Markdown e SARIF) mostram `analyzed_at`, e nao a hora
+da exportacao: assim todos marcam o mesmo instante, mesmo exportados depois.
 
 Metodos:
 
@@ -253,6 +258,7 @@ Metodos:
 
 | Faixa | Nivel |
 |---|---|
+| nenhum arquivo analisado (`finalize()` sem `scanned_files` nem findings) | `Sem resultado: nenhum arquivo analisado` |
 | sem findings | `Baixo (Nenhum padrão detectado)` |
 | 1–24 | `Baixo` |
 | 25–49 | `Moderado` |
@@ -267,6 +273,7 @@ Estrutura **estavel** (validada por `agents/schemas/scan-result.schema.json`):
 
 ```json
 {
+  "analyzed_at": "2026-12-11T01:30:00-03:00",
   "summary": {
     "total_findings": 1,
     "total_ignored": 0,
