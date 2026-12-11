@@ -438,7 +438,7 @@ docker run --rm codeguard-backend python -m codeguard rules
 
 ## Autores
 
-Hellen, Yasmim, Thiago, Yago e Nathã.
+Hellen, Yasmin, Thiago, Yago e Nathã.
 
 ---
 
