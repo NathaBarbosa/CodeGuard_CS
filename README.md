@@ -348,6 +348,17 @@ Cada achado soma pontos conforme sua severidade:
 
 O somatório é limitado ao teto de 100 e classificado em: **Baixo** (0–24), **Moderado** (25–49), **Alto** (50–74) ou **Crítico** (75–100, ou >= 50 com achado crítico).
 
+**O score considera só os achados exibidos.** O filtro de severidade mínima (na interface, "Mostrar a partir da severidade") é aplicado antes do cálculo: achados abaixo da severidade escolhida não entram na soma. Por isso o mesmo código pode mostrar scores diferentes conforme o filtro. A interface explica a conta no ajuda (?) ao lado do score e avisa quando o filtro está ativo.
+
+Exemplo com o exemplo vulnerável em Flask da interface:
+
+| Mostrar a partir da severidade | Achados considerados | Soma | Score |
+|---|---|---|---|
+| Crítica | 2 críticas | 50 | 50/100 |
+| Média | 2 críticas, 5 altas, 3 médias | 146 | 100/100 (teto) |
+
+O teto de 100 faz projetos com somas diferentes (146 ou 500, por exemplo) aparecerem com o mesmo score.
+
 ---
 
 ## Executando os Testes Automatizados
