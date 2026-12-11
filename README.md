@@ -199,7 +199,6 @@ codeguard/
     regex_engine.py     # Motor por expressões regulares + supressão codeguard:ignore
     ast_engine.py       # Motor estrutural por AST para Python (rotas, IDOR, input, exceções, upload)
     scanner.py          # Orquestração, detecção de linguagem, limites e defesas anti-ZipSlip
-    ai_assistant.py     # Módulo opcional (desligado por padrão) para explicação didática pós-detecção
   rules/
     common/*.yaml       # Regras compartilhadas Python + JavaScript
     python/*.yaml       # Regras específicas Python (AST e desserialização)
@@ -334,7 +333,6 @@ pytest -v
 
 1. **Nunca executa o código analisado:** toda inspeção usa apenas leitura textual e `ast.parse`, com proteções contra Zip Slip (Path Traversal em `.zip`), limite de tamanho por arquivo (1 MB) e escape HTML completo nos relatórios exportados.
 2. **Escopo da análise:** o CodeGuard não faz análise interprocedural de fluxo de dados (taint analysis) nem substitui ferramentas SAST industriais ou revisão humana de arquitetura e regras de negócio.
-3. **IA generativa opcional e isolada:** desligada por padrão; quando acionada pelo usuário, atua exclusivamente explicando achados já confirmados pelas regras, nunca decidindo se há vulnerabilidade.
 
 ---
 
@@ -422,7 +420,6 @@ docker run --rm codeguard-backend python -m codeguard rules
 | 8.3 Regras por texto/estrutura | Híbrido: Regex para padrões gerais + AST para Python estruturais                       | Detecta falhas impossíveis por busca textual simples (rotas sem proteção, IDOR, upload sem sanitização)                                   |      |              |
 | 8.4 Interface                  | Interface web como principal + CLI completa                                            | A web facilita uso didático e demonstração visual; a CLI viabiliza automação local, testes e benchmark reprodutível                       |      |              |
 | 8.5 Histórico de análises      | Sem persistência de código analisado em banco de dados                                 | Preserva privacidade por padrão e mantém a ferramenta leve e sem necessidade de cadastro                                                  |      |              |
-| 8.6 IA generativa              | Módulo opcional, desligado por padrão, restrito à explicação e sugestão revisível      | Respeita o princípio de ferramenta explicável baseada em regras; inclui modo tutor local offline sem envio externo de dados               |      |              |
 | 8.7 Severidade                 | Fixa por regra (critical, high, medium, low) com pesos transparentes                   | Previsível, auditável e fácil de justificar tecnicamente durante revisões                                                                 |      |              |
 | 8.8 Medição de qualidade       | Benchmark automatizado com 3 projetos vulneráveis + gabarito JSON + versões corrigidas | Permite reportar precisão, recall e F1-Score e comprovar zero alertas nas versões corrigidas                                              |      |              |
 
