@@ -2,12 +2,12 @@
 
 Registro do que foi validado em cada funcionalidade, requisito e regra, com a evidência e o que ainda falta.
 
-**Versão validada:** `main` no commit `955fd2d`, em Linux com Python 3.12 (2026-12-10).
+**Versão validada:** `main` no commit `5ddb7ae`, em Linux com Python 3.12 (2026-12-10). Nessa versão, 173 testes passam, o `ruff` não aponta nada e o benchmark do CI acerta 42 de 42.
 
 | Situação | Significado |
 |---|---|
 | ✅ Passou | Atende ao critério de aceite |
-| 🟡 Com ressalva | Funciona, mas há um bug aberto em parte dos casos |
+| 🟡 Com ressalva | Funciona, mas falha em parte dos casos |
 | ❌ Não passou | O critério de aceite não é atendido |
 | ⏳ Falta validar | Depende de teste manual ou leitura |
 
@@ -15,15 +15,15 @@ Registro do que foi validado em cada funcionalidade, requisito e regra, com a ev
 
 | | ✅ | 🟡 | ❌ | ⏳ |
 |---|---|---|---|---|
-| Funcionalidades (37) | 32 | 3 | 1 | 1 |
-| Requisitos não funcionais (9) | 6 | 1 | 1 | 1 |
+| Funcionalidades (37) | 35 | 1 | 0 | 1 |
+| Requisitos não funcionais (9) | 8 | 0 | 0 | 1 |
 
 ## Funcionalidades
 
 | ID | Funcionalidade | Situação | Evidência |
 |---|---|---|---|
-| RF-01 | Upload de arquivo | 🟡 | `test_ui_flow.py`. Arquivo Python com BOM não é analisado (#19) |
-| RF-02 | Colar trecho | 🟡 | `test_ui_flow.py`. Trecho Python com recuo não gera achados (#20, correção no PR #37) |
+| RF-01 | Upload de arquivo | ✅ | `test_ui_flow.py`. Arquivo com BOM agora é analisado (#19): `test_scanner_and_sec.py` |
+| RF-02 | Colar trecho | ✅ | `test_ui_flow.py`. Trecho Python com recuo agora gera achados (#20): `test_scanner_and_sec.py` |
 | RF-03 | Upload de `.zip` | ✅ | `test_ui_flow.py`, `test_scanner_and_sec.py` |
 | RF-04 | Detecção de linguagem | ✅ | `test_ui_flow.py`, `test_scanner_and_sec.py` |
 | RF-05 | Limites de entrada | ✅ | `test_ui_flow.py`, `test_scanner_and_sec.py` |
@@ -32,7 +32,7 @@ Registro do que foi validado em cada funcionalidade, requisito e regra, com a ev
 | RF-08 | Regras por estrutura | ✅ | Casos da CG-013 no corpus, benchmark do CI |
 | RF-09 | Vários arquivos | ✅ | `test_ui_flow.py`, `test_scanner_and_sec.py` |
 | RF-10 | Localização precisa | ✅ | O benchmark do CI exige a linha exata do gabarito |
-| RF-11 | Tratamento de erros | ❌ | `.zip` sem o começo do arquivo derruba a análise inteira (#29, correção no PR #37) |
+| RF-11 | Tratamento de erros | ✅ | `test_scanner_and_sec.py`. `.zip` corrompido não derruba mais a análise (#29): 1.500 variações testadas, nenhuma quebra; a CLI devolve código 2 |
 | RF-12 | Cobertura mínima | ✅ | Cada padrão do enunciado tem ao menos uma regra |
 | RF-13 | Metadados das regras | ✅ | `test_rules.py`: nenhum campo vazio nas 22 regras |
 | RF-14 | Categoria de risco | ✅ | `test_rules.py`, `test_ui_flow.py` |
@@ -53,7 +53,7 @@ Registro do que foi validado em cada funcionalidade, requisito e regra, com a ev
 | RF-29 | Relatório legível | ✅ | HTML com todos os achados, sem depender de arquivos externos |
 | RF-30 | Pontuação de risco | ✅ | Igual ao cálculo documentado no README |
 | RF-31 | Linha de comando | ✅ | `test_ui_flow.py`: mesmo resultado da interface |
-| RF-32 | Ignorar achado no código | 🟡 | `test_scanner_and_sec.py`. Comentário no formato do React, `{/* codeguard:ignore */}`, não funciona (ainda sem issue) |
+| RF-32 | Ignorar achado no código | 🟡 | `test_scanner_and_sec.py`. Em React, `{/* codeguard:ignore */}` entre as tags não funciona. Funciona com o comentário dentro da tag: `<div /* codeguard:ignore CG-007 */ ...>` |
 | RF-33 | Registro de ignorados | ✅ | `test_ui_flow.py` |
 | RF-34 | Severidade mínima | ✅ | `test_ui_flow.py`, `test_scanner_and_sec.py` |
 | RF-35 | Excluir pastas e arquivos | ✅ | `test_ui_flow.py`, `test_config_and_ia.py` |
@@ -66,8 +66,8 @@ Registro do que foi validado em cada funcionalidade, requisito e regra, com a ev
 |---|---|---|---|
 | RNF-01 | Simplicidade de uso | ✅ | Escolher o modo, enviar e analisar: 3 passos, sem cadastro |
 | RNF-02 | Explicabilidade | ✅ | Todo achado mostra a regra, a descrição e a recomendação |
-| RNF-03 | Desempenho | 🟡 | 42 arquivos em 0,5 s. Uma linha JS de 20 KB pode levar 30 s (#17) |
-| RNF-04 | Segurança da ferramenta | ❌ | Não executa o código analisado e bloqueia Zip Slip. Os relatórios mostram segredos em texto claro (#22, correção no PR #36) |
+| RNF-03 | Desempenho | ✅ | Projeto de demonstração (13 arquivos) em 0,1 s. A linha JS de 20 KB da #17 caiu de 34 s para 0,3 s, e está no teste anti-ReDoS de `test_rules.py` |
+| RNF-04 | Segurança da ferramenta | ✅ | Não executa o código analisado e bloqueia Zip Slip. Os relatórios exportados (HTML, JSON, Markdown e SARIF) escondem os segredos (#22): `test_report_redaction.py`. A tela e a saída de texto da CLI mostram o trecho original |
 | RNF-05 | Privacidade | ✅ | Não grava o código analisado; avisa antes de usar IA externa |
 | RNF-06 | Extensibilidade | ✅ | Mesma evidência da RF-16 |
 | RNF-07 | Testabilidade | ✅ | As 22 regras têm caso que dispara e caso seguro em cada linguagem |
@@ -76,14 +76,14 @@ Registro do que foi validado em cada funcionalidade, requisito e regra, com a ev
 
 ## Regras
 
-Os casos são os do corpus de testes, e todos passam. As colunas do benchmark cego são da rodada 1, detalhada em [benchmark_cego.md](benchmark_cego.md).
+Os casos são os do corpus de testes, e todos passam. As colunas do benchmark cego usam os projetos da rodada 1, detalhada em [benchmark_cego.md](benchmark_cego.md), rodados de novo na versão validada.
 
 | Regra | Casos que disparam | Casos seguros | Cego: detectadas | Cego: alertas indevidos |
 |---|---|---|---|---|
 | CG-001 | 41 | 35 | 5 de 6 | 0 |
 | CG-002 | 30 | 25 | 5 de 6 | 0 |
 | CG-003 | 22 | 12 | 3 de 4 | 0 |
-| CG-004 | 47 | 32 | 3 de 6 | 0 |
+| CG-004 | 47 | 32 | 5 de 6 | 0 |
 | CG-005 | 6 | 5 | 4 de 4 | 0 |
 | CG-006 | 10 | 8 | 5 de 5 | 0 |
 | CG-007 | 12 | 10 | 5 de 8 | 0 |
@@ -103,13 +103,13 @@ Os casos são os do corpus de testes, e todos passam. As colunas do benchmark ce
 | CG-021 | 20 | 9 | 3 de 3 | 0 |
 | CG-022 | 13 | 7 | 6 de 7 | 0 |
 
-As regras que mais deixaram passar são a CG-015 (2 de 6), a CG-019 (1 de 4), a CG-004 (3 de 6) e a CG-007 (5 de 8). A CG-004 foi melhorada depois da rodada 1, e o total detectado foi de 77 para 79 de 97.
+No total, foram detectadas 79 de 97 falhas, com 6 alertas indevidos (precisão de 92,9% e recall de 81,4%). As regras que mais deixaram passar são a CG-015 (2 de 6), a CG-019 (1 de 4) e a CG-007 (5 de 8). A CG-004 foi melhorada depois da rodada 1 e passou de 3 para 5 de 6.
 
 ## Critérios de aceite globais
 
 | Critério | Situação |
 |---|---|
-| Todas as funcionalidades Must implementadas e demonstráveis | 🟡 RF-01 e RF-02 com ressalva, RF-24 a validar |
+| Todas as funcionalidades Must implementadas e demonstráveis | ⏳ Falta validar a RF-24 e o uso manual no navegador |
 | Cada regra ativa tem descrição, recomendação, severidade e categoria | ✅ |
 | Cada regra tem teste com caso que dispara e caso que não dispara | ✅ |
 | Projeto vulnerável de demonstração gera os achados esperados | ✅ 42 de 42 |
@@ -119,7 +119,10 @@ As regras que mais deixaram passar são a CG-015 (2 de 6), a CG-019 (1 de 4), a 
 
 ## O que falta para a validação final
 
-- [ ] Corrigir as issues #17, #19, #20, #22 e #29 e o `codeguard:ignore` em React, e validar de novo
+- [x] Corrigir as issues #17, #19, #20, #22 e #29 e validar de novo
+- [ ] Decidir o `codeguard:ignore` entre tags do React: corrigir ou registrar como limitação
+- [ ] Validar de novo a tela depois da #40 (RF-36 e RF-37 mudam se o campo de IA sair)
+- [ ] Usar a interface no navegador e abrir o relatório HTML baixado
 - [ ] Testar a instalação no Windows seguindo só o README
 - [ ] Ler as descrições das 22 regras (RF-24)
 - [ ] Rodar a rodada 2 do benchmark com projetos novos
